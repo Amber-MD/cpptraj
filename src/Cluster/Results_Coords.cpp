@@ -212,6 +212,7 @@ void Cpptraj::Cluster::Results_Coords::WriteAvgStruct( List const& CList ) const
     // Get rep frame for rms fitting.
     Frame repframe = coords_->AllocateFrame();
     coords_->GetFrame( C->BestRepFrame(), repframe );
+    if (C == CList.begincluster()) WarnIfTooFewFitAtoms(repframe.Natom());
     Vec3 reftrans = repframe.CenterOnOrigin(false);
     // Loop over all frames in cluster
     Frame clusterframe = coords_->AllocateFrame();

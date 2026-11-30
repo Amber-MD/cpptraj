@@ -2,6 +2,7 @@
 #include "CpptrajStdio.h"
 #include "DihedralSearch.h"
 #include "Constants.h"
+#include "RmsFitWarning.h"
 #include "TorsionRoutines.h"
 
 void Exec_RotateDihedral::Help() const {
@@ -167,6 +168,7 @@ Exec::RetType Exec_RotateDihedral::Execute(CpptrajState& State, ArgList& argIn) 
   // RMS-fit the non-moving part of the coords back on original
   AtomMask refMask = Rmask;
   refMask.InvertMask();
+  WarnIfTooFewFitAtoms(refMask.Nselected());
   FRM.Align( refFrame, refMask );
   // Update coords
   OUT->SetCRD( outframe, FRM );

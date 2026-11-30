@@ -2,7 +2,7 @@
 #define INC_RMSFITWARNING_H
 #include "CpptrajStdio.h"
 
-/** Report an underdetermined best fit once when its atom selection is set up. */
+/** Report an atom selection that cannot populate the best-fit covariance matrix. */
 inline bool WarnIfTooFewFitAtoms(int selectedAtoms) {
   if (selectedAtoms >= 3) return false;
   mprintf("Warning: Less than 3 atoms selected for best-fit RMSD. Cannot fully\n"

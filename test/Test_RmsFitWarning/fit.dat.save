@@ -2,3 +2,10 @@ align-two 1
 align-three 0
 rms-nofit 0
 rms-fit 1
+rotate-two 1
+rotate-three 0
+avg-two 1
+avg-three 0
+dme-two 1
+dme-three 0
+dme-no-clusters 0
