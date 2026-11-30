@@ -1,4 +1,5 @@
 #include "Action_Align.h"
+#include "RmsFitWarning.h"
 #include "CpptrajStdio.h"
 
 // CONSTRUCTOR
@@ -83,6 +84,7 @@ Action::RetType Action_Align::Setup(ActionSetup& setup) {
   // Reference setup
   if (REF_.SetupRef(setup.Top(), tgtMask_.Nselected()))
     return Action::SKIP;
+  WarnIfTooFewFitAtoms(tgtMask_.Nselected());
  
   return Action::OK;
 }

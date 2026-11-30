@@ -1,4 +1,5 @@
 #include "Results_Coords.h"
+#include "../RmsFitWarning.h"
 #include "List.h"
 #include "Metric_DME.h"
 #include "Metric_RMS.h"
@@ -351,6 +352,7 @@ const
     mprinterr("Error: Could not set up mask for assigning references.\n");
     return 1;
   }
+  WarnIfTooFewFitAtoms(tMask.Nselected());
   Frame TGT( coords_->AllocateFrame(), tMask );
   unsigned int cidx = 0;
   for (List::cluster_it cluster = CList.begin();

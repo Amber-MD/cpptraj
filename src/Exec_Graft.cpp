@@ -1,4 +1,5 @@
 #include "Exec_Graft.h"
+#include "RmsFitWarning.h"
 #include "AssociatedData_Connect.h"
 #include "CharMask.h"
 #include "CpptrajStdio.h"
@@ -245,6 +246,7 @@ Exec::RetType Exec_Graft::Execute(CpptrajState& State, ArgList& argIn)
       mprinterr("Error: RMS-fit requires same # of atoms selected in source and target.\n");
       return CpptrajState::ERR;
     }
+    WarnIfTooFewFitAtoms(srcFitMask.Nselected());
     // Source gets RMS fit to target (reference)
     Frame srcFitFrame;
     srcFitFrame.SetupFrameFromMask(srcFitMask, mol1crd->Top().Atoms());
