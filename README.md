@@ -123,10 +123,10 @@ shader model set the SHADER_MODEL environment variable before running `configure
 Choose the executable that matches the enabled parallel features in the
 build. `cpptraj` is the serial executable in a standalone build.
 `cpptraj.OMP` enables OpenMP on one process, `cpptraj.MPI` is launched with
-the MPI launcher, and `cpptraj.cuda` enables CUDA for commands that support
-it. A build with combinations enabled can also provide names such as
-`cpptraj.MPI.OMP`. Check the features of any installed executable with
-`--defines`, for example `cpptraj --defines`.
+the MPI launcher, and `cpptraj.cuda` and `cpptraj.hip` enable GPU acceleration
+for commands that support the corresponding backend. A build with combinations
+enabled can also provide names such as `cpptraj.MPI.OMP`. Check the features of
+any installed executable with `--defines`, for example `cpptraj --defines`.
 
 Any combination of `-cuda` (or `-hip`), `-mpi`, and `-openmp` may be used. The configure script by
 default sets everything up to link dynamically. The `-static` flag can be used to force
