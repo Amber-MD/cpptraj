@@ -3,7 +3,7 @@
 . ../MasterTest.sh
 
 CleanFiles xyz.in tz2.xyz test1.crd.save test?.crd tz2.st.xyz tz2.nt.at.xyz \
-           tz2.nt.xyz tz2.mt.at.xyz tz2.mt.xyz traj.crd cpptraj.traj.xyz
+           tz2.nt.xyz tz2.mt.at.xyz tz2.mt.xyz traj.crd cpptraj.traj.xyz test-dataset-*.crd
 
 TESTNAME='XYZ format tests'
 Requires notparallel
@@ -45,6 +45,13 @@ trajout test$N.crd
 EOF
   RunCpptraj "$UNITNAME, test $N"
   DoTest test1.crd.save test$N.crd
+  cat > xyz.in <<EOF
+parm ../tz2.parm7
+loadtraj $FILE name XYZ $as_arg
+crdout XYZ test-dataset-$N.crd crd
+EOF
+  RunCpptraj "XYZ trajectory data set, test $N"
+  DoTest test1.crd.save test-dataset-$N.crd
   ((N++))
 done
 
@@ -56,6 +63,13 @@ trajout traj.crd
 EOF
 RunCpptraj "Read regular XYZ format with box info in comments."
 DoTest traj.crd.save traj.crd
+cat > xyz.in <<EOF
+parm waters.prmtop
+loadtraj traj.xyz name XYZ
+crdout XYZ test-dataset-standard.crd crd
+EOF
+RunCpptraj "Regular XYZ trajectory data set with box info."
+DoTest traj.crd.save test-dataset-standard.crd
 
 # Write standard format, with box coords in comments
 cat > xyz.in <<EOF
