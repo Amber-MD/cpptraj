@@ -1,5 +1,6 @@
 #include <cmath> // exp
 #include "Analysis_Rms2d.h"
+#include "RmsFitWarning.h"
 #include "CpptrajStdio.h"
 #include "ProgressBar.h"
 #include "DataSet_Coords_TRJ.h"
@@ -176,6 +177,8 @@ Analysis::RetType Analysis_Rms2d::Analyze() {
               RefMask_.Nselected());
     return Analysis::ERR;
   }
+  if (mode_ == RMS_FIT || mode_ == QUAT)
+    WarnIfTooFewFitAtoms(TgtMask_.Nselected());
   // Set up symmetry-corrected RMSD calc if necessary - always fit!
   if (mode_ == SRMSD) {
     SRMSD_.InitSymmRMSD(true, useMass_, 0);

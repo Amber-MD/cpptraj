@@ -1,4 +1,5 @@
 #include "GridMover.h"
+#include "RmsFitWarning.h"
 #include "CpptrajStdio.h"
 #include "DataSet_3D.h"
 #include "Topology.h"
@@ -51,6 +52,7 @@ void GridMover::MoverSetComm(Parallel::Comm const& commIn) {
 int GridMover::MoverSetup(Topology const& topIn, AtomMask const& maskIn) {
   // Set up frames if needed
   if (gridMoveType_ == RMS_FIT) {
+    WarnIfTooFewFitAtoms(maskIn.Nselected());
     tgt_.SetupFrameFromMask(maskIn, topIn.Atoms());
     ref_ = tgt_;
     //firstFrame_ = true;

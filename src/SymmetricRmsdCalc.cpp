@@ -1,4 +1,5 @@
 #include "SymmetricRmsdCalc.h"
+#include "RmsFitWarning.h"
 #include "DistRoutines.h"
 #include "CpptrajStdio.h"
 
@@ -28,6 +29,7 @@ int SymmetricRmsdCalc::InitSymmRMSD(bool fitIn, bool useMassIn, int debugIn)
   */
 int SymmetricRmsdCalc::SetupSymmRMSD(Topology const& topIn, AtomMask const& tgtMask, bool remapIn)
 {
+  if (fit_) WarnIfTooFewFitAtoms(tgtMask.Nselected());
   // Allocate space for remapping selected atoms in target frame. This will
   // also put the correct masses in based on the mask.
   tgtRemap_.SetupFrameFromMask(tgtMask, topIn.Atoms());

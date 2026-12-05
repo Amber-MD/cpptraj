@@ -9,7 +9,7 @@ namespace Cluster {
 /// DME cluster distance calc for Coords DataSet
 class Metric_DME : public Metric {
   public:
-    Metric_DME() : Metric(DME), coords_(0) {}
+    Metric_DME() : Metric(DME), coords_(0), checkedCentroidFit_(false) {}
     int Setup();
     double FrameDist(int, int);
     double CentroidDist( Centroid*, Centroid* );
@@ -26,7 +26,9 @@ class Metric_DME : public Metric {
     /// \return Atom mask
     AtomMask const& Mask() const { return mask_; }
   private:
+    void WarnBeforeCentroidFit();
     DataSet_Coords* coords_;
+    bool checkedCentroidFit_;
     AtomMask mask_;
     Frame frm1_;
     Frame frm2_;

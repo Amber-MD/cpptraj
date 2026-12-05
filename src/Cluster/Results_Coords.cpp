@@ -1,4 +1,5 @@
 #include "Results_Coords.h"
+#include "../RmsFitWarning.h"
 #include "List.h"
 #include "Metric_DME.h"
 #include "Metric_RMS.h"
@@ -211,6 +212,7 @@ void Cpptraj::Cluster::Results_Coords::WriteAvgStruct( List const& CList ) const
     // Get rep frame for rms fitting.
     Frame repframe = coords_->AllocateFrame();
     coords_->GetFrame( C->BestRepFrame(), repframe );
+    if (C == CList.begincluster()) WarnIfTooFewFitAtoms(repframe.Natom());
     Vec3 reftrans = repframe.CenterOnOrigin(false);
     // Loop over all frames in cluster
     Frame clusterframe = coords_->AllocateFrame();
@@ -351,6 +353,7 @@ const
     mprinterr("Error: Could not set up mask for assigning references.\n");
     return 1;
   }
+  WarnIfTooFewFitAtoms(tMask.Nselected());
   Frame TGT( coords_->AllocateFrame(), tMask );
   unsigned int cidx = 0;
   for (List::cluster_it cluster = CList.begin();

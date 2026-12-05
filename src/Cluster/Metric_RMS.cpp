@@ -1,4 +1,5 @@
 #include "Metric_RMS.h"
+#include "../RmsFitWarning.h"
 #include "Centroid_Coord.h"
 #include "Cframes.h"
 #include "../CpptrajStdio.h"
@@ -33,6 +34,7 @@ int Cpptraj::Cluster::Metric_RMS::Setup() {
           coords_->Top().c_str(), coords_->Top().Natom());
 # endif
   if (frm1_.SetupFrameFromMask(mask_, coords_->Top().Atoms())) return 1;
+  if (!nofit_) WarnIfTooFewFitAtoms(mask_.Nselected());
   frm2_ = frm1_;
 # ifdef DEBUG_CLUSTER
   mprintf("DEBUG: Setup RMS metric for %i atoms, %zu frames.\n", frm1_.Natom(), coords_->Size());

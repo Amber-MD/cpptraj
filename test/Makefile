@@ -329,6 +329,7 @@ test.pdb:
 
 test.align:
 	@-cd Test_Align && ./RunTest.sh $(OPT)
+	@-cd Test_RmsFitWarning && ./RunTest.sh $(OPT)
 
 test.velocityautocorr:
 	@-cd Test_VelocityAutoCorr && ./RunTest.sh $(OPT)

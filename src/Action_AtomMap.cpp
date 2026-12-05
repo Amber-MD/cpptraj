@@ -1,6 +1,7 @@
 #include <algorithm> // std::max
 #include <list>
 #include "Action_AtomMap.h"
+#include "RmsFitWarning.h"
 #include "CpptrajStdio.h"
 #include "StructureMapper.h"
 #include "StringRoutines.h" // DigitWidth
@@ -256,6 +257,7 @@ Action::RetType Action_AtomMap::Setup(ActionSetup& setup) {
   }
   if (rmsfit_) {
     mprintf("\trmsfit specified, %i atoms.\n",rmsRefFrame_.Natom());
+    WarnIfTooFewFitAtoms(rmsRefFrame_.Natom());
     return Action::OK;
   }
   mprintf("\tMap for parm %s -> %s (%i atom).\n",TgtFrame_->Top().c_str(),

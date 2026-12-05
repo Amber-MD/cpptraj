@@ -1,4 +1,5 @@
 #include "Action_Rmsd.h"
+#include "RmsFitWarning.h"
 #include "CpptrajStdio.h"
 #include "StringRoutines.h" // integerToString
 #include "DataSet_Mesh.h"
@@ -328,9 +329,7 @@ Action::RetType Action_Rmsd::Setup(ActionSetup& setup) {
     mprintf("Warning: No atoms in mask '%s'.\n", tgtMask_.MaskString());
     return Action::SKIP;
   }
-  if ( fit_ && tgtMask_.Nselected() < 3 ) {
-    mprintf("Warning: Less than 3 atoms selected for best-fit RMSD. Cannot fully\n"
-            "Warning:   populate the coordinate covariance matrix.\n");
+  if ( fit_ && WarnIfTooFewFitAtoms(tgtMask_.Nselected()) ) {
     if (debug_ == 0) {
       mprintf("Warning: Skipping.\n");
       return Action::SKIP;

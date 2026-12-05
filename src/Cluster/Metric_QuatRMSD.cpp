@@ -1,4 +1,5 @@
 #include "Metric_QuatRMSD.h"
+#include "../RmsFitWarning.h"
 #include "Centroid_Coord.h"
 #include "Cframes.h"
 #include "../CpptrajStdio.h"
@@ -34,6 +35,7 @@ int Cpptraj::Cluster::Metric_QuatRMSD::Setup() {
           coords_->Top().c_str(), coords_->Top().Natom());
 # endif
   if (frm1_.SetupFrameFromMask(mask_, coords_->Top().Atoms())) return 1;
+  WarnIfTooFewFitAtoms(mask_.Nselected());
   frm2_ = frm1_;
 # ifdef DEBUG_CLUSTER
   mprintf("DEBUG: Setup QRMSD metric for %i atoms, %zu frames.\n", frm1_.Natom(), coords_->Size());

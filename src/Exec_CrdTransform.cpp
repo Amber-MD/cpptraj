@@ -1,4 +1,5 @@
 #include "Exec_CrdTransform.h"
+#include "RmsFitWarning.h"
 #include "CpptrajStdio.h"
 #include "Constants.h"
 #include <algorithm> // std::max,min,sort
@@ -94,6 +95,7 @@ const
   else
     mprintf("\tMass-weighting off.\n");
   // Do the initial fit to the first frame.
+  WarnIfTooFewFitAtoms(maskIn.Nselected());
   Frame frmIn = crdIn->AllocateFrame();
   crdIn->GetFrame(0, frmIn);
   Frame selectedRef;

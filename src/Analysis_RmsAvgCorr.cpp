@@ -1,6 +1,7 @@
 // Analysis_RmsAvgCorr
 #include <cmath> // sqrt
 #include "Analysis_RmsAvgCorr.h"
+#include "RmsFitWarning.h"
 #include "CpptrajStdio.h"
 #include "ProgressBar.h"
 #ifdef _OPENMP
@@ -146,6 +147,7 @@ Analysis::RetType Analysis_RmsAvgCorr::Analyze() {
     }
   }
   // Set up frame for holding sum of coordinates over window frames. 
+  WarnIfTooFewFitAtoms(tgtMask_.Nselected());
   // No need for mass. 
   Frame sumFrame(tgtMask_.Nselected());
 
