@@ -846,7 +846,7 @@ EOF
           netcdferr=$?
         fi
         if [ $netcdferr -ne 0 ] ; then
-          ErrMsg "No usable NetCDF. Specify '--with-netcdf' and its installation path, or use '-nonetcdf' to build without it."
+          ErrMsg "No usable NetCDF. Specify '--with-netcdf=<path>', or use '-nonetcdf' to build without it."
           exit 1
         fi
         # Test the built netcdf
