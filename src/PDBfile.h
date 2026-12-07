@@ -135,7 +135,7 @@ class PDBfile : public CpptrajFile {
 class PDBfile::SSBOND {
   public:
     SSBOND();
-    SSBOND(int, int, Residue const&, Residue const&);
+    SSBOND(int, int, std::string const&, Residue const&, std::string const&, Residue const&);
     SSBOND(SSBOND const&);
     SSBOND& operator=(SSBOND const&);
     const char* name1() const { return name1_; }

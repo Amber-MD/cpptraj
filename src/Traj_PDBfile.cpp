@@ -653,8 +653,8 @@ int Traj_PDBfile::setupTrajout(FileName const& fname, Topology* trajParm,
             if (sg_idx2 > -1) {
               if (ridx2 > *ridx1)
                 ss_residues_.push_back( SSBOND(sg_idx1, sg_idx2,
-                                               trajParm->Res(*ridx1),
-                                               trajParm->Res( ridx2)) );
+                                               resNames_[*ridx1].Truncated(), trajParm->Res(*ridx1),
+                                               resNames_[ ridx2].Truncated(), trajParm->Res( ridx2)) );
               ss_atoms_.push_back( sg_idx1 );
               ss_atoms_.push_back( sg_idx2 );
             }

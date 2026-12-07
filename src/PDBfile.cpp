@@ -17,7 +17,7 @@ PDBfile::SSBOND::SSBOND() :
   std::fill(name2_, name1_+4, '\0');
 }
 
-PDBfile::SSBOND::SSBOND(int idx1, int idx2, Residue const& r1, Residue const& r2) :
+PDBfile::SSBOND::SSBOND(int idx1, int idx2, std::string const& rname1, Residue const& r1, std::string const& rname2, Residue const& r2) :
   idx1_(  idx1),                idx2_(  idx2),
   rnum1_( r1.OriginalResNum()), rnum2_( r2.OriginalResNum()),
   chain1_(r1.ChainID_Nchar(1)[0]),        chain2_(r2.ChainID_Nchar(1)[0]), // FIXME support >1 char chain ID?
@@ -27,9 +27,9 @@ PDBfile::SSBOND::SSBOND(int idx1, int idx2, Residue const& r1, Residue const& r2
     mprintf("Warning: Residue %i %s chain ID '%s' is too large for SSBOND - only using first char.\n", r1.OriginalResNum(), r1.c_str(), r1.chainID());
   if (r2.ChainID().size() > 1)
     mprintf("Warning: Residue %i %s chain ID '%s' is too large for SSBOND - only using first char.\n", r2.OriginalResNum(), r2.c_str(), r2.chainID());
-  std::copy(r1.c_str(), r1.c_str()+3, name1_);
+  std::copy(rname1.c_str(), rname1.c_str()+3, name1_);
   name1_[3] = '\0';
-  std::copy(r2.c_str(), r2.c_str()+3, name2_);
+  std::copy(rname2.c_str(), rname2.c_str()+3, name2_);
   name2_[3] = '\0';
 }
 
