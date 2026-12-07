@@ -22899,7 +22899,11 @@ Options for pdb format
 \end_layout
 
 \begin_layout LyX-Code
-  [pdbv3] [pdbchain] [teradvance] [terbyres | pdbter | noter] 
+  [pdbv3] [pdbchain] [noblankchain]
+\end_layout
+
+\begin_layout LyX-Code
+  [teradvance] [terbyres | pdbter | noter] 
 \end_layout
 
 \begin_layout LyX-Code
@@ -22959,6 +22963,11 @@ pdbv3 Use PDB V3 residue/atom names.
 \begin_layout Description
 pdbchain Restrict PDB chain ID to a single character (PDB V3 standard),
  otherwise allow chain IDs up to 2 characters.
+\end_layout
+
+\begin_layout Description
+noblankchain If specified,
+ ensure the chain ID column has a character (default Z).
 \end_layout
 
 \begin_layout Description

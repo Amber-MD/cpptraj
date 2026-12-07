@@ -22,6 +22,7 @@ Traj_PDBfile::Traj_PDBfile() :
   ter_num_(0),
   dumpq_(false),
   pdbres_(false),
+  allowBlankChain_(true),
   pdbatom_(false),
   write_cryst1_(false),
   include_ep_(false),
@@ -241,6 +242,7 @@ void Traj_PDBfile::WriteHelp() {
           "\tpdbatom         : Use PDB V3 atom names.\n"
           "\tpdbv3           : Use PDB V3 residue/atom names.\n"
           "\tpdbchain        : Restrict PDB chain ID to a single character (PDB V3 standard).\n"
+          "\tnoblankchain    : If specified, ensure the chain ID column has a character (default %c).\n"
           "\ttopresnum       : Use topology residue numbers; otherwise use original residue numbers.\n"
           "\tteradvance      : Increment record (atom) # for TER records (default no).\n"
           "\tterbyres        : Print TER cards based on residue sequence instead of molecules.\n"
@@ -267,7 +269,8 @@ void Traj_PDBfile::WriteHelp() {
           "\toccmax <max>    : Max value for occscale.\n"
           "\tadpdata <set>   : Use data in <set> for anisotropic B-factors.\n"
           "\thybrid36        : Use hybrid36 formatting for large atom/residue numbers (default).\n"
-          "\twrapnumbers     : Wrap large atom/residue numbers to zero (previous behavior).\n"
+          "\twrapnumbers     : Wrap large atom/residue numbers to zero (previous behavior).\n",
+          Residue::DefaultChainID()
   );
 }
 
@@ -295,6 +298,10 @@ int Traj_PDBfile::processWriteArgs(ArgList& argIn, DataSetList const& DSLin) {
     pdbres_ = true;
     pdbatom_ = true;
   }
+  if (argIn.hasKey("noblankchain"))
+    allowBlankChain_ = false;
+  else
+    allowBlankChain_ = true;
   if (argIn.hasKey("teradvance"))
     ter_num_ = 1;
   else
@@ -497,7 +504,7 @@ int Traj_PDBfile::setupTrajout(FileName const& fname, Topology* trajParm,
   // Default to a blank chain ID unless user requested PDB v3 compliance
   std::string def_chainid;
   def_chainid.reserve(2);
-  if (pdbres_)
+  if (!allowBlankChain_)
     def_chainid = std::string(1, Residue::DefaultChainID());
   else
     def_chainid = std::string(" ");
@@ -653,8 +660,8 @@ int Traj_PDBfile::setupTrajout(FileName const& fname, Topology* trajParm,
             if (sg_idx2 > -1) {
               if (ridx2 > *ridx1)
                 ss_residues_.push_back( SSBOND(sg_idx1, sg_idx2,
-                                               trajParm->Res(*ridx1),
-                                               trajParm->Res( ridx2)) );
+                                               resNames_[*ridx1].Truncated(), chainID_[*ridx1], trajParm->Res(*ridx1),
+                                               resNames_[ ridx2].Truncated(), chainID_[ ridx2], trajParm->Res( ridx2)) );
               ss_atoms_.push_back( sg_idx1 );
               ss_atoms_.push_back( sg_idx2 );
             }
@@ -1024,6 +1031,8 @@ void Traj_PDBfile::Info() {
       mprintf(", using PDB V3 residue names");
     else if (pdbatom_)
       mprintf(", using PDB V3 atom names");
+    if (!allowBlankChain_)
+      mprintf(", no blank chain IDs");
     if (file_.UseCol21())
       mprintf(", using column 21 for 4-letter residue names");
   }
