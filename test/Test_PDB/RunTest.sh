@@ -39,7 +39,7 @@ trajout tz2.pqr.gb.pdb dumpq    # GB radii
 trajout tz2.pqr.parse.pdb parse # PARSE radii
 trajout tz2.pqr.vdw.pdb dumpr*  # VDW radii
 # Test default chain ID write
-trajout tz2.plain.pdb pdbres
+trajout tz2.plain.pdb pdbres noblankchain
 trajout tz2.het.pdb conectmode het
 EOF
     RunCpptraj "$UNITNAME"
