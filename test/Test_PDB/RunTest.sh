@@ -80,10 +80,25 @@ EOF
   DoTest 2b5t.fromparm.pdb.save 2b5t.fromparm.pdb
 }
 
+# Test SSBOND write
+TestSSBOND() {
+  UNITNAME='Test SSBOND write'
+  cat > pdb.in <<EOF
+parm asu.parm7
+trajin asu.rst7
+trajout test.ssbond.pdb pdb multi pdbv3 keepext sg "P 1" conectmode "none" #noblankchain
+go
+quit
+EOF
+  RunCpptraj "$UNITNAME"
+  DoTest test.ssbond.1.pdb.save test.ssbond.1.pdb
+}
+
 Test1
 Test2
 Test3
 Test4
+TestSSBOND
 
 EndTest
 exit 0
