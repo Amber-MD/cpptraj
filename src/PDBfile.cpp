@@ -23,6 +23,10 @@ PDBfile::SSBOND::SSBOND(int idx1, int idx2, Residue const& r1, Residue const& r2
   chain1_(r1.ChainID_Nchar(1)[0]),        chain2_(r2.ChainID_Nchar(1)[0]), // FIXME support >1 char chain ID?
   icode1_(r1.Icode()),          icode2_(r2.Icode())
 {
+  if (r1.ChainID().size() > 1)
+    mprintf("Warning: Residue %i %s chain ID '%s' is too large for SSBOND - only using first char.\n", r1.OriginalResNum(), r1.c_str(), r1.chainID());
+  if (r2.ChainID().size() > 1)
+    mprintf("Warning: Residue %i %s chain ID '%s' is too large for SSBOND - only using first char.\n", r2.OriginalResNum(), r2.c_str(), r2.chainID());
   std::copy(r1.c_str(), r1.c_str()+3, name1_);
   name1_[3] = '\0';
   std::copy(r2.c_str(), r2.c_str()+3, name2_);
@@ -1047,7 +1051,8 @@ void PDBfile::WriteSSBOND(int num, SSBOND const& ss, float distIn) {
   resNumber(ss.Rnum1(), resNum1);
   resNumber(ss.Rnum2(), resNum2);
   //Printf("SSBOND %3i %3s %c %4i%c   %3s %c %4i%c                       %6i %6i %5.2f\n", num,
-  Printf("SSBOND %3i %3s %c %4s%c   %3s %c %4s%c                       %6s %6s %5.2f\n", num,
+  Printf("SSBOND %3i %3s %c %4s%c   %3s %c %4s%c                       %6s %6s %5.2f\n",
+         num,
          ss.name1(), ss.Chain1(), resNum1, ss.Icode1(),
          ss.name2(), ss.Chain2(), resNum2, ss.Icode2(), "", "", distIn);
 }
