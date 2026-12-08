@@ -698,6 +698,86 @@ int Topology::CommonSetup(bool molsearch, bool renumberResidues)
   // Determine # of extra points.
   DetermineNumExtraPoints();
 
+  // Check for duplicate atom names in residues
+//  Timer t_anamecheck;
+//  t_anamecheck.Start();
+  if (!atom_altloc_.empty() || lesparm_.HasLES()) {
+    // If alternate location IDs are present, append to name to check for true uniqueness
+    std::set<std::string> anames;
+    for (std::vector<Residue>::const_iterator res = residues_.begin(); res != residues_.end(); ++res)
+    {
+      // Skip solvent.
+      bool is_solvent = false;
+      if (!molecules_.empty()) is_solvent = molecules_[atoms_[res->FirstAtom()].MolNum()].IsSolvent();
+      if (!is_solvent) {
+        anames.clear();
+        for (int iat = res->FirstAtom(); iat != res->LastAtom(); iat++)
+        {
+          std::string aname(atoms_[iat].Name().Truncated());
+          if (!atom_altloc_.empty())
+            aname += atom_altloc_[iat];
+          if (lesparm_.HasLES())
+            aname.append( integerToString( lesparm_.Array()[iat].Copy() ) );
+          std::pair<std::set<std::string>::iterator, bool> ret = anames.insert( aname );
+          if (!ret.second) {
+            mprintf("Warning: '%s': In residue %s duplicate atom name detected: %s\n",
+                    c_str(), TruncResNameNum(res-residues_.begin()).c_str(), ret.first->c_str() );
+          }
+        }
+      }
+    }
+  } else {
+    std::set<NameType> anames;
+    for (std::vector<Residue>::const_iterator res = residues_.begin(); res != residues_.end(); ++res)
+    {
+      // Skip solvent.
+      bool is_solvent = false;
+      if (!molecules_.empty()) is_solvent = molecules_[atoms_[res->FirstAtom()].MolNum()].IsSolvent();
+      if (!is_solvent) {
+        anames.clear();
+        for (int iat = res->FirstAtom(); iat != res->LastAtom(); iat++)
+        {
+          std::pair<std::set<NameType>::iterator, bool> ret = anames.insert( atoms_[iat].Name() );
+          if (!ret.second) {
+            mprintf("Warning: '%s': In residue %s duplicate atom name detected: %s\n",
+                    c_str(), TruncResNameNum(res-residues_.begin()).c_str(), *(atoms_[iat].Name()) );
+          }
+        }
+      }
+    }
+  }
+//  t_anamecheck.Stop();
+//  t_anamecheck.WriteTiming(1, "Atom Name Check");
+
+  // If modxna info is present, make sure there are no duplicated atoms in the headers.
+  if (modxna_.HasModxna()) {
+    if (debug_ > 0) mprintf("DEBUG: Modxna check.\n");
+    for (int idx = 0; idx <= (int)ModXNA_Info::ANCHORSTRIP; idx++) {
+      ModXNA_Info::Sarray const& anames = modxna_.AtomNames( (ModXNA_Info::MaskType)idx );
+      if (!anames.empty()) {
+        for (ModXNA_Info::Sarray::const_iterator it = anames.begin(); it != anames.end(); ++it)
+        {
+          AtomMask tmpMask("@" + *it);
+          SetupIntegerMask( tmpMask );
+          if (debug_ > 0) tmpMask.MaskInfo(); // DEBUG
+          if (tmpMask.Nselected() < 1) {
+            mprintf("Warning: In ModXNA mask %s [%s], [%s] selects no atoms.\n",
+                     ModXNA_Info::maskTypeStr( (ModXNA_Info::MaskType)idx ),
+                     modxna_.AtomMaskString( (ModXNA_Info::MaskType)idx ).c_str(),
+                     tmpMask.MaskString());
+          } else if (tmpMask.Nselected() > 1) {
+            mprinterr("Error: In ModXNA mask %s [%s], [%s] selects more than one atom:\n",
+                       ModXNA_Info::maskTypeStr( (ModXNA_Info::MaskType)idx ),
+                       modxna_.AtomMaskString( (ModXNA_Info::MaskType)idx ).c_str(),
+                       tmpMask.MaskString());
+            for (AtomMask::const_iterator at = tmpMask.begin(); at != tmpMask.end(); ++at)
+              mprinterr("Error:\tModXNA mask atom %8i %s\n", *at + 1, AtomMaskName(*at).c_str());
+          }
+        } // END loop over modxna atom names for this mask
+      }
+    } // END loop over modxna mask types
+  }
+
   return 0;
 }
 

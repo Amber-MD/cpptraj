@@ -16345,7 +16345,7 @@ The following topology related commands are available:
 \begin_layout Standard
 \align center
 \begin_inset Tabular
-<lyxtabular version="3" rows="23" columns="2">
+<lyxtabular version="3" rows="25" columns="2">
 <features tabularvalignment="middle">
 <column alignment="center" valignment="top">
 <column alignment="center" valignment="top">
@@ -16536,6 +16536,26 @@ dihedralinfo,
 
 \begin_layout Plain Layout
 Print dihedral info for selected atoms.
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+fixatomnames
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Attempt to fix duplicate atom names in residues.
 \end_layout
 
 \end_inset
@@ -16799,6 +16819,27 @@ solvent
 
 \begin_layout Plain Layout
 Change which molecules are considered solvent.
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+timap
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Map a residue onto a user template and write a sorted Amber OFF library;
+ optional dual-topology TI pair.
 \end_layout
 
 \end_inset
@@ -18041,6 +18082,105 @@ If 4 masks are given instead of 1,
  second atom in <mask2>,
  third atom in <mask3>,
  and fourth atom in <mask4>.
+\end_layout
+
+\begin_layout Subsection
+fixatomnames
+\end_layout
+
+\begin_layout LyX-Code
+fixatomnames { parm <name> | parmindex <#> | crdset <COORDS SET>} [<mask>] [renameh]
+\end_layout
+
+\begin_deeper
+\begin_layout Description
+parm
+\begin_inset space ~
+\end_inset
+
+<name>
+\begin_inset space ~
+\end_inset
+
+|
+\begin_inset space ~
+\end_inset
+
+parmindex
+\begin_inset space ~
+\end_inset
+
+<#>
+\begin_inset space ~
+\end_inset
+
+|
+\begin_inset space ~
+\end_inset
+
+<#>
+\begin_inset space ~
+\end_inset
+
+|
+\begin_inset space ~
+\end_inset
+
+crdset
+\begin_inset space ~
+\end_inset
+
+<COORDS
+\begin_inset space ~
+\end_inset
+
+set> Topology to change.
+\end_layout
+
+\begin_layout Description
+renameh Rename hydrogens according to PDB V3 standard even if bonded heavy atom name is not changed.
+\end_layout
+
+\end_deeper
+\begin_layout Standard
+
+\series bold
+WARNING:
+ THIS COMMAND IS STILL EXPERIMENTAL.
+ USE AT YOUR OWN RISK.
+\end_layout
+
+\begin_layout Standard
+Attempt to fix duplicated atom names in the residues of the specified topology.
+ If no mask is given,
+ all residues will be checked.
+ The algorithm used is extremely simple.
+ When a set of atoms in a residue with the same name is found,
+ CPPTRAJ attempts to identify which atom the name should go to by prioritizing 1) the total atomic weight of atoms bonded to that atom and 2) the original atom index.
+ If a duplicated atom name is bonded to another atom with a digit,
+ CPPTRAJ attempts to resolve the name clash by changing the digit to match the bonded atom digit (e.g.
+ an oxygen bonded to a carbon named 'C8' would be named 'O8').
+ If the duplicated atoms are hydrogens bonded to a common heavy atom,
+ the hydrogens are renamed according to the PDB V3 standard ('H' plus number/digit of bonded heavy atom plus index).
+ Otherwise,
+ if the atom name has a digit,
+ that digit will be incremented to resolve the clash.
+ If multiple digits are present (e.g.
+ H1N1) the right-most digit will be incremented first.
+ If no digits are present one will be appended.
+ This is repeated until no more clashes in the residue occur.
+ 
+\end_layout
+
+\begin_layout Standard
+If a heavy atom is renamed,
+ any bonded hydrogens will be renamed according to the PDB V3 standard.
+ If 
+\series bold
+'renameh'
+\series default
+ is specified,
+ hydrogens will be renamed according to the PDB V3 standard even if the bonded heavy atom name is not changed.
 \end_layout
 
 \begin_layout Subsection
@@ -19337,6 +19477,898 @@ none
  is specified.
 \end_layout
 
+\begin_layout Subsection
+timap
+\end_layout
+
+\begin_layout LyX-Code
+timap
+\begin_inset Index idx
+range none
+pageformat default
+status collapsed
+
+\begin_layout Plain Layout
+timap
+\end_layout
+
+\end_inset
+
+ <tgt> [template <name>] [out <file>] [tiout <prefix>]
+\begin_inset Newline newline
+\end_inset
+
+        [mapout <file>] [name <newparm>]
+\end_layout
+
+\begin_layout LyX-Code
+        [maponly] [replace] [naorder] [aaorder]
+\end_layout
+
+\begin_layout LyX-Code
+        [seed {auto|names|na|aa|none}] [anchor <atomname>]
+\end_layout
+
+\begin_layout LyX-Code
+        [series <a> <b> ...] [outprefix <pfx>] [tioutprefix <pfx>]
+\end_layout
+
+\begin_layout LyX-Code
+        [mapoutprefix <pfx>] [parentout <file>]
+\end_layout
+
+\begin_deeper
+\begin_layout Standard
+Align atoms in topology 
+\series bold
+<tgt>
+\series default
+ to a user-supplied template so shared atoms occupy the same indices.
+ By default this writes 
+\series bold
+<tgt>
+\series default
+ as an Amber OFF 
+\series bold
+.lib
+\series default
+ in template atom order (no dummy atoms).
+ Dual-topology TI files are written only if 
+\series bold
+tiout
+\series default
+ is given.
+ This is intended for preparing residue libraries for thermodynamic integration (TI) of nucleic acids,
+ amino acids,
+ and small molecules,
+ where two (or more) end states must list common atoms in the same order.
+ For a series of analogs with no predetermined parent,
+ 
+\series bold
+series
+\series default
+ auto-selects a minimum parent that shares the most with the rest,
+ then maps every analog onto it.
+ Unlike 
+\series bold
+atommap
+\series default
+,
+ a one-to-one correspondence is not required:
+ extra atoms on the target are insertions.
+ Partial maps are expected and useful.
+\end_layout
+
+\begin_layout Standard
+The template atom order is the shared-atom order used for mapping.
+ Any topology can be a template (mol2,
+ Amber OFF unit loaded with 
+\series bold
+readdata
+\series default
+,
+ and so on).
+ Example ModXNA fragments used by the tests live in 
+\series bold
+test/Test_TIMap/
+\series default
+ (see PARENTS.txt).
+ The command does not load them.
+\end_layout
+
+\begin_layout Description
+<tgt> Topology (or COORDS set) whose atoms will be reordered.
+\end_layout
+
+\begin_layout Description
+template
+\begin_inset space ~
+\end_inset
+
+<name> Parent topology whose current atom order is the shared-atom order.
+ If omitted,
+ 
+\series bold
+<tgt>
+\series default
+ is mapped to itself;
+ combine with 
+\series bold
+naorder
+\series default
+ to invent Amber's nucleic-acid walk with no parent file.
+\end_layout
+
+\begin_layout Description
+out
+\begin_inset space ~
+\end_inset
+
+<file> Write 
+\series bold
+<tgt>
+\series default
+ as an Amber OFF library in template atom order.
+ Default (when 
+\series bold
+maponly
+\series default
+ is not given):
+ 
+\series bold
+<residue>.sorted.lib
+\series default
+.
+\end_layout
+
+\begin_layout Description
+mapout
+\begin_inset space ~
+\end_inset
+
+<file> Write the atom map (output index,
+ target atom,
+ template atom,
+ insertion flag).
+\end_layout
+
+\begin_layout Description
+name
+\begin_inset space ~
+\end_inset
+
+<newparm> Store the remapped topology as a new topology set.
+\end_layout
+
+\begin_layout Description
+maponly Write the map (and 
+\series bold
+tiout
+\series default
+ files,
+ if requested) but do not write the default aligned 
+\series bold
+.lib
+\series default
+ and do not store a remapped topology.
+\end_layout
+
+\begin_layout Description
+replace Overwrite 
+\series bold
+<tgt>
+\series default
+ with the remapped atom order.
+\end_layout
+
+\begin_layout Description
+naorder Walk the template as P 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ O5' 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ C5' 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ C4' 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ O4' 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ C1' 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ base 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ C3' 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ C2' 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ O3' .
+ No parent is required:
+ 
+\series bold
+<tgt>
+\series default
+ is walked as itself.
+ If 
+\series bold
+template
+\series default
+ is also given,
+ that parent is walked instead,
+ then 
+\series bold
+<tgt>
+\series default
+ is mapped onto it.
+\end_layout
+
+\begin_layout Description
+aaorder Walk 
+\series bold
+<tgt>
+\series default
+ (or the template,
+ if given) in ff19SB 
+\series bold
+amino19.lib
+\series default
+ order:
+ N 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ H 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ CA 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ HA 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ side chain from CB (each heavy atom,
+ then its hydrogens;
+ smaller branch first) 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ C 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ O.
+ Proline is N 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ CD 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ ...
+ 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ CB 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ CA 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ C 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ O.
+ No parent is required.
+ Use this to put a noncanonical amino-acid 
+\series bold
+.lib
+\series default
+ into the same shared-atom order as Amber ff19SB for TI.
+ The walk is built into the command;
+ it does not read 
+\series bold
+amino19.lib
+\series default
+.
+ A smaller amino-acid library already in the test tree is 
+\series bold
+test/Test_Build/amino12.lib
+\series default
+.
+\end_layout
+
+\begin_layout Description
+seed How the correspondence is started.
+ 
+\series bold
+auto
+\series default
+ (default) uses nucleic-acid scaffold roles when they are detected,
+ otherwise amino-acid N/CA/C/O/CB when a peptide motif is found,
+ otherwise unique atom names.
+ 
+\series bold
+names
+\series default
+ uses unique names only.
+ 
+\series bold
+na
+\series default
+ forces nucleic-acid scaffold seeding.
+ 
+\series bold
+aa
+\series default
+ forces amino-acid N/CA/C/O/CB seeding.
+ 
+\series bold
+none
+\series default
+ performs no matching (not generally useful).
+ The map is then grown by neighbor element/degree signatures.
+ Partial maps are expected.
+\end_layout
+
+\begin_layout Description
+anchor
+\begin_inset space ~
+\end_inset
+
+<atomname> Name of the template atom before which completely unmatched leftovers are inserted (default O3').
+ Atoms that are bonded to a mapped parent are inserted immediately after that parent instead.
+\end_layout
+
+\begin_layout Description
+tiout
+\begin_inset space ~
+\end_inset
+
+<prefix> Optional.
+ Write a dual-topology TI pair of equal size.
+ Lambda 0 is the template with charge-0 dummy atoms for target insertions;
+ lambda 1 is the target with charge-0 dummy atoms for unmatched template atoms.
+ Shared atoms occupy the same indices in both files.
+ Writes 
+\series bold
+<prefix>.0.mol2
+\series default
+ / 
+\series bold
+<prefix>.0.lib
+\series default
+,
+ 
+\series bold
+<prefix>.1.mol2
+\series default
+ / 
+\series bold
+<prefix>.1.lib
+\series default
+,
+ 
+\series bold
+<prefix>.scmask
+\series default
+ (pmemd scmask1 / scmask2),
+ and 
+\series bold
+<prefix>.atoms
+\series default
+.
+ Dummy atoms copy the partner's name and coordinates,
+ have charge 0,
+ mass 0,
+ and Amber type DUM.
+ Does not suppress the default aligned 
+\series bold
+.lib
+\series default
+ unless 
+\series bold
+maponly
+\series default
+ is also given.
+ A remapped target topology is stored only if 
+\series bold
+name
+\series default
+ or 
+\series bold
+replace
+\series default
+ is also given.
+\end_layout
+
+\begin_layout Description
+series
+\begin_inset space ~
+\end_inset
+
+<a> <b> ...
+ List two or more analog topologies.
+ Chooses one parent that shares the most with the rest,
+ then maps every listed analog onto that parent (star topology for TI).
+ Do not combine with 
+\series bold
+template
+\series default
+.
+ Parent selection:
+ maximize the sum of mapped atoms when every other member is matched onto the candidate;
+ on ties prefer the fewest atoms,
+ then a leadopt-style similarity sum 
+\begin_inset Formula $\sum_{j}\exp(-0.1\cdot(\mathrm{insertions}_{j}+\mathrm{unmapped}_{j}))$
+\end_inset
+
+.
+ That score is adapted from 
+\series bold
+util/leadopt/similarity.py
+\series default
+ (exp_delta / by_heavy_atom_count;
+ Summa Lab / Jonathan Redmann & Christopher Summa,
+ University of New Orleans).
+ The common substructure is approximated by 
+\series bold
+TIMatch
+\series default
+'s partial map rather than an external MCS engine (
+\series bold
+util/leadopt/mcs.py
+\series default
+,
+ 
+\series bold
+rule.py
+\series default
+,
+ 
+\series bold
+graph.py
+\series default
+).
+ The star-parent use case is inspired by 
+\series bold
+util/leadopt/GraphGenerator4.py
+\series default
+ (Redmann & Summa) without importing that TI-path planner.
+ The 
+\series bold
+leadopt/
+\series default
+ tree is reference-only and is not linked into the cpptraj build.
+\end_layout
+
+\begin_layout Description
+outprefix
+\begin_inset space ~
+\end_inset
+
+<pfx> With 
+\series bold
+series
+\series default
+,
+ write each aligned OFF library as 
+\series bold
+<pfx><name>.sorted.lib
+\series default
+ (default:
+ 
+\series bold
+<name>.sorted.lib
+\series default
+).
+\end_layout
+
+\begin_layout Description
+tioutprefix
+\begin_inset space ~
+\end_inset
+
+<pfx> With 
+\series bold
+series
+\series default
+,
+ write dual-topology TI files for every non-parent member as 
+\series bold
+<pfx><name>.{0,1}.{mol2,lib}
+\series default
+,
+ 
+\series bold
+.scmask
+\series default
+,
+ and 
+\series bold
+.atoms
+\series default
+.
+\end_layout
+
+\begin_layout Description
+mapoutprefix
+\begin_inset space ~
+\end_inset
+
+<pfx> With 
+\series bold
+series
+\series default
+,
+ write each atom map as 
+\series bold
+<pfx><name>.map
+\series default
+.
+\end_layout
+
+\begin_layout Description
+parentout
+\begin_inset space ~
+\end_inset
+
+<file> With 
+\series bold
+series
+\series default
+,
+ write the selected parent name and per-candidate scores.
+\end_layout
+
+\begin_layout Standard
+
+\series bold
+Generating your own templates
+\series default
+.
+ If 
+\series bold
+template
+\series default
+ is given,
+ that parent's current atom order is used.
+ If it is omitted,
+ 
+\series bold
+naorder
+\series default
+ or 
+\series bold
+aaorder
+\series default
+ invents Amber's canonical walk on 
+\series bold
+<tgt>
+\series default
+ itself.
+\end_layout
+
+\begin_layout LyX-Code
+# 1.
+ Parent given:
+ analog is sorted to that residue's atom order.
+\end_layout
+
+\begin_layout LyX-Code
+# 2.
+ No parent:
+ naorder / aaorder invents Amber's canonical walk on the analog.
+\end_layout
+
+\begin_layout LyX-Code
+# 3.
+ Optional tiout writes dual-topology TI files.
+\end_layout
+
+\begin_layout Standard
+Canonical NA order,
+ no parent (sort this residue the way Amber walks a nucleotide).
+\end_layout
+
+\begin_layout LyX-Code
+> readdata FLE.lib name FLE
+\end_layout
+
+\begin_layout LyX-Code
+> timap FLE[FLE] naorder out FLE.lib
+\end_layout
+
+\begin_layout LyX-Code
+> go
+\end_layout
+
+\begin_layout Standard
+Nucleic acids onto a parent (example:
+ FLE = unmodified rA onto ERN = unmodified dA).
+ Shared atoms keep the dA indices;
+ the 2'-OH is an insertion next to C2';
+ dA H2'' is unmatched on the template.
+ Default:
+ write FLE in ERN atom order as an OFF library.
+\end_layout
+
+\begin_layout LyX-Code
+> readdata ERN.lib name ERN
+\end_layout
+
+\begin_layout LyX-Code
+> readdata FLE.lib name FLE
+\end_layout
+
+\begin_layout LyX-Code
+> timap FLE[FLE] template ERN[ERN] out FLE.lib
+\end_layout
+
+\begin_layout LyX-Code
+> go
+\end_layout
+
+\begin_layout Standard
+Add 
+\series bold
+tiout
+\series default
+ to also write dual-topology libraries (34 atoms each) and pmemd scmask lines.
+\end_layout
+
+\begin_layout LyX-Code
+> timap FLE[FLE] template ERN[ERN] tiout fle_ern
+\end_layout
+
+\begin_layout LyX-Code
+> go
+\end_layout
+
+\begin_layout Standard
+Small molecules (example:
+ phenol onto benzene).
+ The ring maps by unique names;
+ OH inserts after C1;
+ benzene H1 is unmatched.
+\end_layout
+
+\begin_layout LyX-Code
+> parm benzene.mol2 name benzene
+\end_layout
+
+\begin_layout LyX-Code
+> parm phenol.mol2 name phenol
+\end_layout
+
+\begin_layout LyX-Code
+> timap phenol template benzene out phenol.lib
+\end_layout
+
+\begin_layout LyX-Code
+> go
+\end_layout
+
+\begin_layout Standard
+Amino acids (example:
+ selenocysteine onto cysteine).
+ Use Amber OFF so selenium is 
+\series bold
+elmnt 34
+\series default
+.
+ Mol2 atom name SE is read as sulfur.
+ Backbone names map;
+ SE is an insertion at CB;
+ cysteine SG is unmatched.
+\end_layout
+
+\begin_layout LyX-Code
+> readdata cys.lib name CYS
+\end_layout
+
+\begin_layout LyX-Code
+> readdata sec.lib name SEC
+\end_layout
+
+\begin_layout LyX-Code
+> timap SEC[SEC] template CYS[CYS] out SEC.lib
+\end_layout
+
+\begin_layout LyX-Code
+> go
+\end_layout
+
+\begin_layout Standard
+Canonical amino-acid order,
+ no parent (sort a noncanonical 
+\series bold
+.lib
+\series default
+ the way ff19SB walks Cys/Ala/...).
+\end_layout
+
+\begin_layout LyX-Code
+> readdata ncaa.lib name ncaa
+\end_layout
+
+\begin_layout LyX-Code
+> timap ncaa[ncaa] aaorder out ncaa.lib
+\end_layout
+
+\begin_layout LyX-Code
+> go
+\end_layout
+
+\begin_layout Standard
+Series of analogs (auto-select parent,
+ then map each onto it for TI).
+ Example:
+ phenol and benzene;
+ benzene is chosen (same mapped total,
+ fewer atoms).
+\end_layout
+
+\begin_layout LyX-Code
+> parm benzene.mol2 name benzene
+\end_layout
+
+\begin_layout LyX-Code
+> parm phenol.mol2 name phenol
+\end_layout
+
+\begin_layout LyX-Code
+> timap series phenol benzene outprefix series_ tioutprefix series_ti_ parentout series_parent.dat
+\end_layout
+
+\begin_layout LyX-Code
+> go
+\end_layout
+
+\begin_layout Subsubsection*
+How the nucleic-acid walk was chosen
+\end_layout
+
+\begin_layout Standard
+ModXNA (https://github.com/modna-ff) is the baseline chemistry for 
+\series bold
+naorder
+\series default
+.
+ It parameterizes nucleic acids as fragments (nucleobase,
+ sugar,
+ backbone) rather than as whole residues.
+ Combining those fragments into one 
+\series bold
+.lib
+\series default
+ does not put shared atoms in a stable order.
+ That breaks thermodynamic integration (common atoms must occupy the same indices) and makes residues harder for 
+\series bold
+nastruct
+\series default
+ to treat as nucleotides,
+ because 
+\series bold
+nastruct
+\series default
+ identifies sugars and bases from connectivity and Amber-like names (C1',
+ N9/N1,
+ and so on),
+ not from file order.
+\end_layout
+
+\begin_layout Standard
+The walk is therefore not copied from any one ModXNA file.
+ The fragment library was grouped by chemical class (backbone with or without phosphate,
+ purine vs pyrimidine base,
+ 2' pattern of the sugar).
+ One consensus parent was kept for each class;
+ those 11 example fragments are in 
+\series bold
+test/Test_TIMap/
+\series default
+ (see PARENTS.txt).
+ They are test data,
+ not installed with cpptraj.
+ Each parent's atom list is the recommended shared-atom order for mapping other members of that class.
+ Combined nucleotides are a separate case:
+ they are mapped to a user residue (for example unmodified rA onto dA),
+ not to those fragments.
+\end_layout
+
+\begin_layout Standard
+The 
+\series bold
+naorder
+\series default
+ walk is a 5' 
+\begin_inset Formula $\rightarrow$
+\end_inset
+
+ 3' sugar-phosphate traversal chosen so that (1) the shared scaffold is a fixed prefix independent of how the file was written,
+ (2) chemical insertions sit next to their attachment atom (nucleobase analogs after the glycosidic nitrogen 
+\begin_inset Formula $\chi$
+\end_inset
+
+,
+ 2'-OH / OMe / F after C2'),
+ and (3) the 3' linker O3' remains last among scaffold atoms so unmatched leftovers can be placed just before it.
+ Hydrogens follow their heavy atom,
+ sorted by name,
+ matching Amber convention.
+\end_layout
+
+\begin_layout LyX-Code
+P -> OP (name-sorted) -> O5' -> C5' -> C4' -> O4' -> C1' ->
+\end_layout
+
+\begin_layout LyX-Code
+  base (BFS from chi,
+ never recrossing C1') -> C3' -> C2' + 2' substituents -> O3'
+\end_layout
+
+\begin_layout Standard
+That is the order 
+\series bold
+naorder
+\series default
+ applies when no 
+\series bold
+template
+\series default
+ is given (the residue is walked as itself).
+ When a ModXNA parent is given,
+ 
+\series bold
+timap
+\series default
+ uses that parent's current atom order instead;
+ those files were already written in the class order above.
+ The amino-acid walk (
+\series bold
+aaorder
+\series default
+) plays the same role using ff19SB 
+\series bold
+amino19.lib
+\series default
+ as the baseline.
+\end_layout
+
+\begin_layout Standard
+Alias:
+ 
+\series bold
+timatch
+\series default
+.
+\end_layout
+
+\end_deeper
 \begin_layout Subsection
 updateparameters
 \end_layout
@@ -21867,7 +22899,11 @@ Options for pdb format
 \end_layout
 
 \begin_layout LyX-Code
-  [pdbv3] [pdbchain] [teradvance] [terbyres | pdbter | noter] 
+  [pdbv3] [pdbchain] [noblankchain]
+\end_layout
+
+\begin_layout LyX-Code
+  [teradvance] [terbyres | pdbter | noter] 
 \end_layout
 
 \begin_layout LyX-Code
@@ -21927,6 +22963,11 @@ pdbv3 Use PDB V3 residue/atom names.
 \begin_layout Description
 pdbchain Restrict PDB chain ID to a single character (PDB V3 standard),
  otherwise allow chain IDs up to 2 characters.
+\end_layout
+
+\begin_layout Description
+noblankchain If specified,
+ ensure the chain ID column has a character (default Z).
 \end_layout
 
 \begin_layout Description
@@ -22708,7 +23749,7 @@ Mod
 \begin_layout Standard
 \align center
 \begin_inset Tabular
-<lyxtabular version="3" rows="94" columns="3">
+<lyxtabular version="3" rows="93" columns="3">
 <features islongtable="true" longtabularalignment="center">
 <column alignment="center" valignment="top" width="25text%">
 <column alignment="center" valignment="top" width="65text%">
@@ -25508,35 +26549,6 @@ Calculate the number of waters in the first and second solvation shells based on
 
 \begin_layout Plain Layout
 
-\end_layout
-
-\end_inset
-</cell>
-</row>
-<row>
-<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
-\begin_inset Text
-
-\begin_layout Plain Layout
-xtalsymm
-\end_layout
-
-\end_inset
-</cell>
-<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" usebox="none">
-\begin_inset Text
-
-\begin_layout Plain Layout
-Re-image coordinates based on crystal space group symmetry operations and asymmetric unit volume.
-\end_layout
-
-\end_inset
-</cell>
-<cell alignment="center" valignment="top" topline="true" bottomline="true" leftline="true" rightline="true" usebox="none">
-\begin_inset Text
-
-\begin_layout Plain Layout
-X
 \end_layout
 
 \end_inset
@@ -47424,7 +48436,7 @@ trajin
 \begin_layout Standard
 \align center
 \begin_inset Tabular
-<lyxtabular version="3" rows="50" columns="3">
+<lyxtabular version="3" rows="51" columns="3">
 <features islongtable="true" longtabularalignment="center">
 <column alignment="center" valignment="top" width="25text%">
 <column alignment="center" valignment="top" width="50text%">
@@ -48279,6 +49291,36 @@ the lowest N points over specified bins.
 
 \begin_layout Plain Layout
 
+\end_layout
+
+\end_inset
+</cell>
+</row>
+<row>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+mdance
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+Molecular Dynamics Analysis with N-ary Clustering Ensembles (MDANCE).
+\end_layout
+
+\end_inset
+</cell>
+<cell alignment="center" valignment="top" topline="true" leftline="true" rightline="true" usebox="none">
+\begin_inset Text
+
+\begin_layout Plain Layout
+COORDS,
+ N 1D scalar
 \end_layout
 
 \end_inset
@@ -50021,7 +51063,7 @@ cluster
 
 \begin_layout LyX-Code
   Algorithm Args:
- [{hieragglo|dbscan|kmeans|dpeaks}]
+ [{hieragglo|dbscan|kmeans|dpeaks|nocluster}]
 \end_layout
 
 \begin_layout LyX-Code
@@ -50538,6 +51580,14 @@ randompoint
 \end_layout
 
 \end_deeper
+\begin_layout Description
+nocluster Do not perform clustering - useful for generating new output from reading in previous clustering results via 
+\series bold
+readinfo infofile <file>
+\series default
+.
+\end_layout
+
 \begin_layout Standard
 Distance Metric Options:
 \end_layout
@@ -55101,6 +56151,385 @@ lowest> Number of lowest points in each bin to average over.
 Calculate a curve of the average of the # lowest points in bins of stepsize.
  Essentially each input data set is binned over bins of stepsize,
  then the lowest <#> points are averaged over for each bin.
+\end_layout
+
+\begin_layout Subsection
+mdance
+\end_layout
+
+\begin_layout LyX-Code
+mdance [crdset <COORDS set>] clusters <#> [mask <mask>]
+\end_layout
+
+\begin_layout LyX-Code
+	   [metric <metric>] [vthresh <vectthreshold>]
+\end_layout
+
+\begin_layout LyX-Code
+	   [kinit <init>] [pct <percentage>] [kseed <#>]
+\end_layout
+
+\begin_layout LyX-Code
+	   [name <set name>] [out <cnumvtime file>]
+\end_layout
+
+\begin_layout LyX-Code
+	   [clusterout <trajfileprefix> [clusterfmt <trajformat>]]
+\end_layout
+
+\begin_layout LyX-Code
+	   [centerout <trajfilename> [centerfmt <trajformat>]]
+\end_layout
+
+\begin_layout LyX-Code
+	   [info <infofile>] [summary <summaryfile>] [nosort]
+\end_layout
+
+\begin_layout LyX-Code
+	   [json <jsonfile>]
+\end_layout
+
+\begin_layout LyX-Code
+  <metric> = msd bub fai gle ja jt rt rr sm ss1 ss2
+\end_layout
+
+\begin_layout LyX-Code
+  <init>   = all reduced compsim divselect kmeanspp random vanillakmpp
+\end_layout
+
+\begin_deeper
+\begin_layout Description
+[crdset
+\begin_inset space ~
+\end_inset
+
+<COORDS
+\begin_inset space ~
+\end_inset
+
+set>] COORDS set to perform clustering on.
+ If not specified,
+ any frames read in via 
+\series bold
+\emph on
+'trajin'
+\series default
+\emph default
+ will be used.
+\end_layout
+
+\begin_layout Description
+clusters
+\begin_inset space ~
+\end_inset
+
+<#> Target number of clusters.
+\end_layout
+
+\begin_layout Description
+[mask
+\begin_inset space ~
+\end_inset
+
+<mask>] Mask of atoms to cluster.
+\end_layout
+
+\begin_layout Description
+[metric
+\begin_inset space ~
+\end_inset
+
+<metric>] Distance metric to use.
+ See 
+\begin_inset CommandInset ref
+LatexCommand vref
+reference "subsec:cpptraj-extendedcomp"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ for more details.
+\end_layout
+
+\begin_layout Description
+[vthres
+\begin_inset space ~
+\end_inset
+
+<vectthreshold>] Vectorization threshold for distance matrix computation.
+ Default 16.
+\end_layout
+
+\begin_layout Description
+[kinit
+\begin_inset space ~
+\end_inset
+
+<init>] K-Means initialization strategy.
+ 
+\end_layout
+
+\begin_deeper
+\begin_layout Description
+all:
+ (default) A number of bins are computed based on specified percentage of the data.
+ Stratified sampling is then applied,
+ and the first k points from the stratified data are selected as the initial centers.
+ 
+\end_layout
+
+\begin_layout Description
+reduced Identifies high-density regions using complementary similarity,
+ selecting a specified percentage of points.
+ Applies stratified sampling to this subset using a number of bins based on the subset size,
+ and selects the first k points as initial centers.
+\end_layout
+
+\begin_layout Description
+compsim Identifies high-density regions using complementary similarity,
+ selecting a percentage% of the data.
+ From this subset,
+ diversity selection (with comp_sim as the sampling method) is used to choose the first k points as the initial centers.
+ 
+\end_layout
+
+\begin_layout Description
+divselect Applies diversity selection (using comp_sim as the sampling method) on specified percentage% of points.
+ First k points are the initial centers.
+ 
+\end_layout
+
+\begin_layout Description
+kmeanspp Selects the initial centers based on the greedy k-means++ algorithm.
+\end_layout
+
+\begin_layout Description
+random Selects the initial centers randomly.
+ 
+\end_layout
+
+\begin_layout Description
+vanillakmeanspp Selects the initial centers based on the vanilla k-means++ algorithm.
+\end_layout
+
+\end_deeper
+\begin_layout Description
+[pct
+\begin_inset space ~
+\end_inset
+
+<percentage>] Percentage of the dataset to be used for the initial selection of the initial centers.
+ Default 10.
+\end_layout
+
+\begin_layout Description
+[kseed
+\begin_inset space ~
+\end_inset
+
+<#>] Integer seed for random number generator.
+ If not specified,
+ use wallclock time.
+\end_layout
+
+\begin_layout Description
+[name
+\begin_inset space ~
+\end_inset
+
+<set
+\begin_inset space ~
+\end_inset
+
+name>] Output data set name.
+\end_layout
+
+\begin_layout Description
+[out
+\begin_inset space ~
+\end_inset
+
+<cnumvtime
+\begin_inset space ~
+\end_inset
+
+file>] Cluster number vs frame file.
+\end_layout
+
+\begin_layout Description
+[clusterout
+\begin_inset space ~
+\end_inset
+
+<trajfileprefix>
+\begin_inset space ~
+\end_inset
+
+[clusterfmt
+\begin_inset space ~
+\end_inset
+
+<trajformat>]] If specified,
+ write frames in each cluster to files named <trajfileprefix>.cX,
+ where X is the cluster number.
+ See 
+\begin_inset CommandInset ref
+LatexCommand vref
+reference "tab:cpptraj-trajformats"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ for format keywords.
+\end_layout
+
+\begin_layout Description
+[centerout
+\begin_inset space ~
+\end_inset
+
+<trajfilename>
+\begin_inset space ~
+\end_inset
+
+[centerfmt
+\begin_inset space ~
+\end_inset
+
+<trajformat>] If specified,
+ write cluster centroids to file named <trajfilename>.
+ See 
+\begin_inset CommandInset ref
+LatexCommand vref
+reference "tab:cpptraj-trajformats"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ for format keywords.
+\end_layout
+
+\begin_layout Description
+[info
+\begin_inset space ~
+\end_inset
+
+<infofile>] Write a cluster info file similar to what the 
+\series bold
+\emph on
+cluster
+\series default
+\emph default
+ command produces.
+ See 
+\begin_inset CommandInset ref
+LatexCommand vref
+reference "subsec:cpptraj-cluster-analysis"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ for more details.
+\end_layout
+
+\begin_layout Description
+[summary
+\begin_inset space ~
+\end_inset
+
+<summaryfile>] Write a cluster summary file similar to what the 
+\series bold
+\emph on
+cluster
+\series default
+\emph default
+ command produces.
+ See 
+\begin_inset CommandInset ref
+LatexCommand vref
+reference "subsec:cpptraj-cluster-analysis"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+ for more details.
+\end_layout
+
+\begin_layout Description
+[nosort] By default,
+ CPPTRAJ will sort clusters by population,
+ with the highest population cluster being assigned to cluster 0.
+ Specify this to retain the original MDANCE ordering (useful for comparing results to other MDANCE implementations).
+\end_layout
+
+\begin_layout Description
+[json
+\begin_inset space ~
+\end_inset
+
+<jsonfile>] Write MDANCE clustering results to an MDANCE-specific JSON file.
+ Useful for comparing results to other MDANCE implementations.
+\end_layout
+
+\begin_layout Standard
+DataSets Created:
+\end_layout
+
+\begin_layout Description
+<name> Cluster number vs time set.
+\end_layout
+
+\begin_layout Description
+<name>[centers] COORDS set containing cluster centroids.
+\end_layout
+
+\end_deeper
+\begin_layout Standard
+Implements Molecular Dynamics Analysis with N-ary Clustering Ensembles (MDANCE).
+ Currently only the K-Means NANI algorithm is supported.
+\begin_inset CommandInset citation
+LatexCommand citep
+key "Chen24"
+literal "true"
+
+\end_inset
+
+ Most clustering tools compare frames two at a time.
+ That can become problematic for large trajectories since the cost of the full pairwise matrix grows geometrically.
+ MDANCE is built on n-ary (extended) similarity (see also 
+\begin_inset CommandInset ref
+LatexCommand vref
+reference "subsec:cpptraj-extendedcomp"
+plural "false"
+caps "false"
+noprefix "false"
+nolink "false"
+
+\end_inset
+
+),
+ which compares all frames at once and finds high- and low-density regions in linear time.
+ Its algorithms scale linearly with the number of frames,
+ from O(N2) to O(N),
+ without pairwise distance matrices;
+ use deterministic seeding,
+ so the same input gives the same clusters;
+ and are designed for structural biology and validated against experimental structures.
 \end_layout
 
 \begin_layout Subsection

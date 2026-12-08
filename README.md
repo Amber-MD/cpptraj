@@ -196,7 +196,7 @@ Enhancements to entropy calculation in original Action\_Gist.
 Code for the CUDA version of the 'closest' Action.
 
 * Nathan D. Levinzon (University of Utah, UT)
-Action\surftension.
+Action\_surftension and TIMap.
 
 * Andrew Simmonett (National Institutes of Health)
 Code for the reciprocal part of the particle mesh Ewald calculation (electrostatic and Lennard-Jones).
@@ -212,6 +212,9 @@ Improvements and enhancements for GIST.
 
 * Nikolai Skrynnikov, Danil Yevdokimov, Olga O. Lebedenko and Ivan S. Podkorytov (Purdue University, IN)
 Fix for truncated octahedron cell solvation of large systems.
+
+* Werner Hahn (Indepentent Consultant)
+Speed ups for orthogonal distance imaging in the 'radial' Action. Performance improvements for orthogonal imaged distance routines.
 
 #### Various Contributions
 * David A. Case (Rutgers University, Piscataway, NJ, USA)
@@ -245,7 +248,7 @@ External code/libraries bundled with CPPTRAJ
 
 * CPPTRAJ uses the [xdrfile](http://www.gromacs.org/Developer\_Zone/Programming\_Guide/XTC\_Library) library for reading XTC files; specifically a somewhat updated version from [MDTRAJ](https://github.com/mdtraj/mdtraj) that includes some bugfixes and enhancements. See `src/xdrfile/README` for details.
 
-* CPPTRAJ uses the [GROMACS TNG](https://github.com/gromacs/tng) library for reading TNG files. See `sec/tng/README` for details.
+* CPPTRAJ uses the [GROMACS TNG](https://github.com/gromacs/tng) library for reading TNG files. See `src/tng/README` for details.
 
 * The reciprocal part of the PME calculation is handled by the [helPME](https://github.com/andysim/helpme) library by Andy Simmonett.
 
@@ -258,3 +261,5 @@ External code/libraries bundled with CPPTRAJ
 * The code for reading numpy arrays in `src/libnpy` is from [libnpy](https://github.com/llohse/libnpy) written by Leon Merten Lohse et al. (Universität Göttingen).
 
 * The code for reading/writing atom/residue number fields in large PDB files (in `Hybrid36.cpp`) is adapted from code written by Ralf W. Grosse-Kunstleve in the Computational Crystallography Toolbox, https://doi.org/10.1107/S0021889801017824, https://raw.githubusercontent.com/cctbx/cctbx_project/master/iotbx/pdb/hybrid_36_c.c
+
+* The code that implements MDANCE clustering is from the Miranda-Quintana Lab, U. Florida: https://github.com/mqcomplab/CPP-MDANCE
