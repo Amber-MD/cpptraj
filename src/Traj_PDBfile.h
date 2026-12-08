@@ -69,6 +69,7 @@ class Traj_PDBfile: public TrajectoryIO {
     int ter_num_;       ///< Amount to increment atom number for TER
     bool dumpq_;        ///< If true print charges/radii in Occupancy column (PQR).
     bool pdbres_;       ///< If true convert Amber res names to PDBV3 style.
+    bool allowBlankChain_; ///< If true allow blank chain IDs, otherwise use a default character
     bool pdbatom_;      ///< If true convert Amber atom names to PDBV3 style.
     bool write_cryst1_; ///< If false write CRYST1 for first frame only.
     bool include_ep_;   ///< If true include extra points.
