@@ -2,6 +2,7 @@
 #include "Centroid_Coord.h"
 #include "Cframes.h"
 #include "../CpptrajStdio.h"
+#include "../RmsFitWarning.h"
 
 /** Initialize the metric. */
 int Cpptraj::Cluster::Metric_DME::Init(DataSet_Coords* dIn, AtomMask const& maskIn)
@@ -31,10 +32,19 @@ int Cpptraj::Cluster::Metric_DME::Setup() {
 # endif
   if (frm1_.SetupFrameFromMask(mask_, coords_->Top().Atoms())) return 1;
   frm2_ = frm1_;
+  checkedCentroidFit_ = false;
 # ifdef DEBUG_CLUSTER
   mprintf("DEBUG: Setup DME metric for %i atoms, %zu frames.\n", frm1_.Natom(), coords_->Size());
 # endif
   return 0;
+}
+
+/** Pairwise DME does not fit coordinates. Check once when a centroid fit is needed. */
+void Cpptraj::Cluster::Metric_DME::WarnBeforeCentroidFit() {
+  if (!checkedCentroidFit_) {
+    WarnIfTooFewFitAtoms(mask_.Nselected());
+    checkedCentroidFit_ = true;
+  }
 }
 
 /** \return DME between two given frames. */
@@ -72,6 +82,7 @@ void Cpptraj::Cluster::Metric_DME::CalculateCentroid(Centroid* centIn,  Cframes 
       cent->Cframe() = frm1_;
       cent->Cframe().CenterOnOrigin(false);
     } else {
+      WarnBeforeCentroidFit();
       frm1_.RMSD_CenteredRef( cent->Cframe(), Rot, Trans, false );
       frm1_.Rotate( Rot );
       cent->Cframe() += frm1_;
@@ -100,6 +111,7 @@ void Cpptraj::Cluster::Metric_DME::FrameOpCentroid(int frame, Centroid* centIn, 
   Vec3 Trans;
   Centroid_Coord* cent = (Centroid_Coord*)centIn;
   coords_->GetFrame( frame, frm1_, mask_ );
+  WarnBeforeCentroidFit();
   frm1_.RMSD_CenteredRef( cent->Cframe(), Rot, Trans, false );
   frm1_.Rotate( Rot );
   cent->Cframe().Multiply( oldSize );
