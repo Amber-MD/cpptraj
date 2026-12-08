@@ -217,27 +217,41 @@ int Traj_XYZ::setupTrajin(FileName const& fname, Topology* trajParm)
   } else
     titleType_ = SINGLE;
   closeTraj();
-  int nframes = TRAJIN_UNK;
+  const int natom = trajParm->Natom();
+  if (natom < 1 || openTrajin()) return TRAJIN_ERR;
 
-  // Read one frame, see if the header is repeated.
+  // Read one frame to determine whether an initial title repeats.
   if (titleType_ == SINGLE) {
-    if (openTrajin()) return TRAJIN_ERR;
-    if (titleType_ == SINGLE)
-      file_.Line();
-    for (int at = 0; at != trajParm->Natom(); at++) {
-      const char* atline = file_.Line();
-      if (atline == 0) {
-        mprinterr("Error: Unexpected EOF when reading first frame of '%s'\n", atline);
+    file_.Line();
+    for (int at = 0; at < natom; at++) {
+      if (file_.Line() == 0) {
+        mprinterr("Error: Unexpected EOF when reading first frame of '%s'\n", fname.full());
+        closeTraj();
         return TRAJIN_ERR;
       }
     }
     line2 = file_.GetLine();
-    if (!line2.empty()) {
-      if (DetermineLineFormat(line2) == UNKNOWN_LINE_FORMAT)
-        titleType_ = MULTIPLE;
-    } else
-      nframes = 1;
+    if (!line2.empty() && DetermineLineFormat(line2) == UNKNOWN_LINE_FORMAT)
+      titleType_ = MULTIPLE;
+    closeTraj();
+    if (openTrajin()) return TRAJIN_ERR;
+    if (titleType_ == SINGLE) file_.Line();
   }
+
+  int linesPerFrame = natom;
+  if (titleType_ == MULTIPLE) linesPerFrame++;
+  if (titleType_ == NATOM_COMMENT) linesPerFrame += 2;
+  int nframes = 0;
+  int linesInFrame = 0;
+  while (file_.Line() != 0) {
+    if (++linesInFrame == linesPerFrame) {
+      nframes++;
+      linesInFrame = 0;
+    }
+  }
+  closeTraj();
+  // Do not advertise a fixed-size trajectory when the final frame is incomplete.
+  if (linesInFrame != 0) nframes = TRAJIN_UNK;
 
   switch (titleType_) {
     case UNKNOWN_TITLE :
@@ -258,8 +272,7 @@ int Traj_XYZ::setupTrajin(FileName const& fname, Topology* trajParm)
 /** Read title. */
 void Traj_XYZ::ReadTitle(Box& xyzbox) {
   if (titleType_ == SINGLE) {
-    file_.Line();
-    titleType_ = NO_TITLE;
+    if (set_ == 0) file_.Line();
   } else if (titleType_ == MULTIPLE) {
     file_.Line();
   } else if (titleType_ == NATOM_COMMENT) {
@@ -276,8 +289,7 @@ void Traj_XYZ::ReadTitle(Box& xyzbox) {
 /** Read title. Skip box info */
 void Traj_XYZ::ReadTitle() {
   if (titleType_ == SINGLE) {
-    file_.Line();
-    titleType_ = NO_TITLE;
+    if (set_ == 0) file_.Line();
   } else if (titleType_ == MULTIPLE) {
     file_.Line();
   } else if (titleType_ == NATOM_COMMENT) {
