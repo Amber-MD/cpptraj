@@ -6,7 +6,7 @@ const char Residue::DEFAULT_CHAINID_ = 'Z';
 
 /** \return Max N character chain ID, warn if chain ID is larger than that. */
 std::string Residue::ChainID_Nchar(unsigned int max) const {
-  if (max == 0 || chainID_.empty()) return std::string("");
+  if (max == 0 || chainID_.empty()) return std::string(" ");
   // Max is bigger than or equal to the chain ID size, just return the chain ID
   if (max >= chainID_.size()) return chainID_;
   // Need to truncate
