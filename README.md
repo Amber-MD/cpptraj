@@ -120,6 +120,14 @@ only a few commands benefit from this (see the manual for details). By default C
 will be configured for multiple shader models; to restrict the CUDA build to a single
 shader model set the SHADER_MODEL environment variable before running `configure`.
 
+Choose the executable that matches the enabled parallel features in the
+build. `cpptraj` is the serial executable in a standalone build.
+`cpptraj.OMP` enables OpenMP on one process, `cpptraj.MPI` is launched with
+the MPI launcher, and `cpptraj.cuda` and `cpptraj.hip` enable GPU acceleration
+for commands that support the corresponding backend. A build with combinations
+enabled can also provide names such as `cpptraj.MPI.OMP`. Check the features of
+any installed executable with `--defines`, for example `cpptraj --defines`.
+
 Any combination of `-cuda` (or `-hip`), `-mpi`, and `-openmp` may be used. The configure script by
 default sets everything up to link dynamically. The `-static` flag can be used to force
 static linking. If linking errors are encountered you may need to specify library locations

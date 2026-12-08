@@ -1039,6 +1039,15 @@ Cpptraj
 \end_layout
 
 \begin_layout Standard
+Choose the executable that provides the parallel features you need.
+ The standalone serial executable is cpptraj.
+ Run cpptraj.OMP for OpenMP or launch cpptraj.MPI with your MPI launcher.
+ The cpptraj.cuda and cpptraj.hip builds provide GPU acceleration for supported commands.
+ Hybrid executables combine suffixes, such as cpptraj.MPI.OMP.
+ To inspect the features of an installed executable, run it with --defines.
+\end_layout
+
+\begin_layout Standard
 Note that any combination of the '-openmp',
  '-cuda',
  and '-mpi' flags may be used to generate a hybrid MPI/OpenMP/CUDA binary;
