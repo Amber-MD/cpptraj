@@ -801,6 +801,9 @@ EOF
   if [ "${LIB_MAKE[$LNETCDF]}" != 'yes' ] ; then
     TestProgram silent "  Checking NetCDF" "$CXX" "$CXXFLAGS ${LIB_INCL[$LNETCDF]}" testp.cpp "${LIB_FLAG[$LNETCDF]}"
     check_netcdf=$?
+    if [ $check_netcdf -ne 0 -a "${LIB_STAT[$LNETCDF]}" = 'enabled' ] ; then
+      echo "not found or unusable."
+    fi
     rebuild_netcdf=$REBUILDOPT
   else
     rebuild_netcdf='--rebuild'
@@ -820,6 +823,7 @@ EOF
       fi
       TestProgram $BUILDTESTOPT "  Checking for bundled NetCDF" "$CXX" "$CXXFLAGS ${LIB_INCL[$LNETCDF]}" testp.cpp "${LIB_FLAG[$LNETCDF]}"
       if [ $? -ne 0 ] ; then
+        echo "not found or unusable."
         # Check if lib present but needs to be rebuilt
         CheckRebuild "NetCDF" "${LIB_FLAG[$LNETCDF]}"
         if [ "${LIB_STAT[$LHDF5]}" != 'off' ] ; then
@@ -842,7 +846,7 @@ EOF
           netcdferr=$?
         fi
         if [ $netcdferr -ne 0 ] ; then
-          ErrMsg "No NetCDF available. To build without NetCDF specify '-nonetcdf'"
+          ErrMsg "No usable NetCDF. Specify '--with-netcdf=<path>', or use '-nonetcdf' to build without it."
           exit 1
         fi
         # Test the built netcdf
