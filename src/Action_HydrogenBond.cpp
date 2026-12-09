@@ -6,6 +6,7 @@
 #include "DataSet_2D.h"
 #include "DataSet_integer.h"
 #include "DistRoutines.h"
+#include "Dcalc.h"
 #include "StringRoutines.h" // ByteString
 #include "TorsionRoutines.h"
 #ifdef _OPENMP
@@ -910,6 +911,14 @@ Action::RetType Action_HydrogenBond::DoAction(int frameNum, ActionFrame& frm) {
     //frm.Frm().BoxCrd().PrintDebug("hbond");
     imageOpt_.SetImageType( frm.Frm().BoxCrd().Is_X_Aligned_Ortho() );
   }
+  const ImageOption::Type imageType = imageOpt_.ImagingType();
+  const bool noImage = (imageType == ImageOption::NO_IMAGE);
+  Cpptraj::Dcalc dcalc(frm.Frm(), imageType);
+  const bool validBox =
+    frm.Frm().BoxCrd().Param(Box::X) != 0.0 &&
+    frm.Frm().BoxCrd().Param(Box::Y) != 0.0 &&
+    frm.Frm().BoxCrd().Param(Box::Z) != 0.0;
+  const bool useDcalc = !noImage && validBox;
   // Loop over all solute donor sites
 # ifdef TIMER
   t_uu_.Start();
@@ -922,7 +931,7 @@ Action::RetType Action_HydrogenBond::DoAction(int frameNum, ActionFrame& frm) {
     int mol0 = -1;
 #   ifdef _OPENMP
     // Use numHB to track thread. Will be actually counted after the parallel section.
-#   pragma omp parallel private(sidx0, numHB) firstprivate(mol0)
+#   pragma omp parallel private(sidx0, numHB) firstprivate(mol0, dcalc)
     {
     numHB = omp_get_thread_num();
 #   pragma omp for
@@ -931,6 +940,8 @@ Action::RetType Action_HydrogenBond::DoAction(int frameNum, ActionFrame& frm) {
     {
       Site const& Site0 = Both_[sidx0];
       const double* XYZ0 = frm.Frm().XYZ( Site0.Idx() );
+      if (useDcalc)
+        dcalc.SetXYZ1(XYZ0);
       mol0 = (*CurrentParm_)[Site0.Idx()].MolNum(); 
       // Loop over solute sites that can be both donor and acceptor
       for (unsigned int sidx1 = sidx0 + 1; sidx1 < bothEnd_; sidx1++)
@@ -938,7 +949,9 @@ Action::RetType Action_HydrogenBond::DoAction(int frameNum, ActionFrame& frm) {
         Site const& Site1 = Both_[sidx1];
         if (mol0 != (*CurrentParm_)[Site1.Idx()].MolNum()) {
           const double* XYZ1 = frm.Frm().XYZ( Site1.Idx() );
-          double dist2 = DIST2( imageOpt_.ImagingType(), XYZ0, XYZ1, frm.Frm().BoxCrd() );
+          double dist2 = noImage ? DIST2_NoImage(XYZ0, XYZ1) :
+            (validBox ? dcalc.Dist2(XYZ1) :
+             DIST2(imageType, XYZ0, XYZ1, frm.Frm().BoxCrd()));
           if ( !(dist2 > dcut2_) )
           {
             // Site 0 donor, Site 1 acceptor
@@ -953,7 +966,9 @@ Action::RetType Action_HydrogenBond::DoAction(int frameNum, ActionFrame& frm) {
       {
         if (mol0 != (*CurrentParm_)[*a_atom].MolNum()) {
           const double* XYZ1 = frm.Frm().XYZ( *a_atom );
-          double dist2 = DIST2( imageOpt_.ImagingType(), XYZ0, XYZ1, frm.Frm().BoxCrd() );
+          double dist2 = noImage ? DIST2_NoImage(XYZ0, XYZ1) :
+            (validBox ? dcalc.Dist2(XYZ1) :
+             DIST2(imageType, XYZ0, XYZ1, frm.Frm().BoxCrd()));
           if ( !(dist2 > dcut2_) )
             CalcSiteHbonds(frameNum, dist2, Site0, XYZ0, *a_atom, XYZ1, frm.Frm(), numHB, frm.TrajoutNum());
         }
@@ -966,7 +981,7 @@ Action::RetType Action_HydrogenBond::DoAction(int frameNum, ActionFrame& frm) {
     // All hydrogen bonds
 #   ifdef _OPENMP
     // Use numHB to track thread. Will be actually counted after the parallel section.
-#   pragma omp parallel private(sidx0, numHB)
+#   pragma omp parallel private(sidx0, numHB) firstprivate(dcalc)
     {
     numHB = omp_get_thread_num();
 #   pragma omp for
@@ -975,12 +990,16 @@ Action::RetType Action_HydrogenBond::DoAction(int frameNum, ActionFrame& frm) {
     {
       Site const& Site0 = Both_[sidx0];
       const double* XYZ0 = frm.Frm().XYZ( Site0.Idx() );
+      if (useDcalc)
+        dcalc.SetXYZ1(XYZ0);
       // Loop over solute sites that can be both donor and acceptor
       for (unsigned int sidx1 = sidx0 + 1; sidx1 < bothEnd_; sidx1++)
       {
         Site const& Site1 = Both_[sidx1];
         const double* XYZ1 = frm.Frm().XYZ( Site1.Idx() );
-        double dist2 = DIST2( imageOpt_.ImagingType(), XYZ0, XYZ1, frm.Frm().BoxCrd() );
+        double dist2 = noImage ? DIST2_NoImage(XYZ0, XYZ1) :
+          (validBox ? dcalc.Dist2(XYZ1) :
+           DIST2(imageType, XYZ0, XYZ1, frm.Frm().BoxCrd()));
         if ( !(dist2 > dcut2_) )
         {
           // Site 0 donor, Site 1 acceptor
@@ -993,7 +1012,9 @@ Action::RetType Action_HydrogenBond::DoAction(int frameNum, ActionFrame& frm) {
       for (Iarray::const_iterator a_atom = Acceptor_.begin(); a_atom != Acceptor_.end(); ++a_atom)
       {
         const double* XYZ1 = frm.Frm().XYZ( *a_atom );
-        double dist2 = DIST2( imageOpt_.ImagingType(), XYZ0, XYZ1, frm.Frm().BoxCrd() );
+        double dist2 = noImage ? DIST2_NoImage(XYZ0, XYZ1) :
+          (validBox ? dcalc.Dist2(XYZ1) :
+           DIST2(imageType, XYZ0, XYZ1, frm.Frm().BoxCrd()));
         if ( !(dist2 > dcut2_) )
           CalcSiteHbonds(frameNum, dist2, Site0, XYZ0, *a_atom, XYZ1, frm.Frm(), numHB, frm.TrajoutNum());
       }
@@ -1028,7 +1049,7 @@ Action::RetType Action_HydrogenBond::DoAction(int frameNum, ActionFrame& frm) {
     int vidxend = (int)SolventSites_.size();
 #   ifdef _OPENMP
     // Use numHB to track thread. Will be actually counted after the parallel section.
-#   pragma omp parallel private(vidx, numHB)
+#   pragma omp parallel private(vidx, numHB) firstprivate(dcalc)
     {
     numHB = omp_get_thread_num();
 #   pragma omp for
@@ -1037,11 +1058,15 @@ Action::RetType Action_HydrogenBond::DoAction(int frameNum, ActionFrame& frm) {
     {
       Site const& Vsite = SolventSites_[vidx];
       const double* VXYZ = frm.Frm().XYZ( Vsite.Idx() );
+      if (useDcalc)
+        dcalc.SetXYZ1(VXYZ);
       // Loop over solute sites that can be both donor and acceptor
       for (unsigned int sidx = 0; sidx < bothEnd_; sidx++)
       {
         const double* UXYZ = frm.Frm().XYZ( Both_[sidx].Idx() );
-        double dist2 = DIST2( imageOpt_.ImagingType(), VXYZ, UXYZ, frm.Frm().BoxCrd() );
+        double dist2 = noImage ? DIST2_NoImage(VXYZ, UXYZ) :
+          (validBox ? dcalc.Dist2(UXYZ) :
+           DIST2(imageType, VXYZ, UXYZ, frm.Frm().BoxCrd()));
         if ( !(dist2 > dcut2_) )
         {
           // Solvent site donor, solute site acceptor
@@ -1054,7 +1079,9 @@ Action::RetType Action_HydrogenBond::DoAction(int frameNum, ActionFrame& frm) {
       for (unsigned int sidx = bothEnd_; sidx < Both_.size(); sidx++)
       {
         const double* UXYZ = frm.Frm().XYZ( Both_[sidx].Idx() );
-        double dist2 = DIST2( imageOpt_.ImagingType(), VXYZ, UXYZ, frm.Frm().BoxCrd() );
+        double dist2 = noImage ? DIST2_NoImage(VXYZ, UXYZ) :
+          (validBox ? dcalc.Dist2(UXYZ) :
+           DIST2(imageType, VXYZ, UXYZ, frm.Frm().BoxCrd()));
         if ( !(dist2 > dcut2_) )
           // Solvent site acceptor, solute site donor
           CalcSolvHbonds(frameNum, dist2, Both_[sidx], UXYZ, Vsite.Idx(), VXYZ, frm.Frm(), numHB, true, frm.TrajoutNum());
@@ -1063,7 +1090,9 @@ Action::RetType Action_HydrogenBond::DoAction(int frameNum, ActionFrame& frm) {
       for (Iarray::const_iterator a_atom = Acceptor_.begin(); a_atom != Acceptor_.end(); ++a_atom)
       {
         const double* UXYZ = frm.Frm().XYZ( *a_atom );
-        double dist2 = DIST2( imageOpt_.ImagingType(), VXYZ, UXYZ, frm.Frm().BoxCrd() );
+        double dist2 = noImage ? DIST2_NoImage(VXYZ, UXYZ) :
+          (validBox ? dcalc.Dist2(UXYZ) :
+           DIST2(imageType, VXYZ, UXYZ, frm.Frm().BoxCrd()));
         if ( !(dist2 > dcut2_) )
           // Solvent site donor, solute site acceptor
           CalcSolvHbonds(frameNum, dist2, Vsite, VXYZ, *a_atom, UXYZ, frm.Frm(), numHB, false, frm.TrajoutNum());

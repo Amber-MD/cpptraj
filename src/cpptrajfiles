@@ -125,6 +125,7 @@ COMMON_SOURCES= \
         Analysis_Lifetime.cpp \
         Analysis_LowestCurve.cpp \
         Analysis_Matrix.cpp \
+        Analysis_MDANCE.cpp \
         Analysis_MeltCurve.cpp \
         Analysis_Modes.cpp \
         Analysis_Multicurve.cpp \
@@ -295,6 +296,7 @@ COMMON_SOURCES= \
         Exec_Desc.cpp \
         Exec_Emin.cpp \
         Exec_ExtendedComparison.cpp \
+        Exec_FixAtomNames.cpp \
         Exec_Flatten.cpp \
         Exec_Flush.cpp \
         Exec_GenerateAmberRst.cpp \
@@ -329,6 +331,7 @@ COMMON_SOURCES= \
         Exec_Source.cpp \
         Exec_SplitCoords.cpp \
         Exec_System.cpp \
+        Exec_TIMap.cpp \
         Exec_Top.cpp \
         Exec_Traj.cpp \
         Exec_UpdateParameters.cpp \
@@ -437,6 +440,7 @@ COMMON_SOURCES= \
         StringRoutines.cpp \
         StructureCheck.cpp \
         StructureMapper.cpp \
+        TIMatch.cpp \
         SymmetricRmsdCalc.cpp \
         TextBlockBuffer.cpp \
         TextFormat.cpp \
@@ -502,7 +506,7 @@ SOURCES=$(COMMON_SOURCES) \
 # by libcpptraj. They MUST have the '.LIBCPPTRAJ.o' extension and will be
 # compiled with the '-DLIBCPPTRAJ' define.
 # NOTE: This variable MUST be in cpptrajfiles as the cmake build expects it.
-LIBCPPTRAJ_OBJECTS=$(COMMON_SOURCES:.cpp=.o) $(CSOURCES:.c=.o) $(CLUSTER_SOURCEFILES:.cpp=.o) $(STRUCTURE_SOURCEFILES:.cpp=.o) $(PARM_SOURCEFILES:.cpp=.o) $(ENERGY_SOURCEFILES:.cpp=.o) \
+LIBCPPTRAJ_OBJECTS=$(COMMON_SOURCES:.cpp=.o) $(CSOURCES:.c=.o) $(CLUSTER_SOURCEFILES:.cpp=.o) $(STRUCTURE_SOURCEFILES:.cpp=.o) $(PARM_SOURCEFILES:.cpp=.o) $(ENERGY_SOURCEFILES:.cpp=.o) $(MDANCE_SOURCEFILES:.cpp=.o) \
         Action_Esander.LIBCPPTRAJ.o \
         Command.LIBCPPTRAJ.o \
         Cpptraj.LIBCPPTRAJ.o \
@@ -517,6 +521,7 @@ LIBCPPTRAJ_CORE_OBJECTS= \
   CpptrajStdio.o \
   StringRoutines.o \
   DistRoutines.o \
+  Dist_Imaged.o \
   ArgList.o \
   TextFormat.o \
   PairList.o \

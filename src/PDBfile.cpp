@@ -17,18 +17,35 @@ PDBfile::SSBOND::SSBOND() :
   std::fill(name2_, name1_+4, '\0');
 }
 
-PDBfile::SSBOND::SSBOND(int idx1, int idx2, Residue const& r1, Residue const& r2) :
+/** CONSTRUCTOR - Take separate residue name and chain ID since things like
+  *               the 'pdbv3' option can modify them for output.
+  */
+PDBfile::SSBOND::SSBOND(int idx1, int idx2,
+                        std::string const& rname1, std::string const& cid1, Residue const& r1,
+                        std::string const& rname2, std::string const& cid2, Residue const& r2) :
   idx1_(  idx1),                idx2_(  idx2),
   rnum1_( r1.OriginalResNum()), rnum2_( r2.OriginalResNum()),
-  chain1_(r1.ChainID_Nchar(1)[0]),        chain2_(r2.ChainID_Nchar(1)[0]), // FIXME support >1 char chain ID?
   icode1_(r1.Icode()),          icode2_(r2.Icode())
 {
-  std::copy(r1.c_str(), r1.c_str()+3, name1_);
+  // TODO support >1 char chain ID?
+  if (cid1.size() > 1)
+    mprintf("Warning: Residue %i %s chain ID '%s' is too large for SSBOND - only using first char.\n", r1.OriginalResNum(), r1.c_str(), cid1.c_str());
+  if (r2.ChainID().size() > 1)
+    mprintf("Warning: Residue %i %s chain ID '%s' is too large for SSBOND - only using first char.\n", r2.OriginalResNum(), r2.c_str(), cid2.c_str());
+  chain1_ = cid1[0];
+  chain2_ = cid2[0];
+  if (rname1.size() > 3)
+    mprintf("Warning: Residue %i %s name is too large for SSBOND - only using first 3 chars.\n", r1.OriginalResNum(), rname1.c_str());
+  if (rname2.size() > 3)
+    mprintf("Warning: Residue %i %s name is too large for SSBOND - only using first 3 chars.\n", r2.OriginalResNum(), rname2.c_str());
+
+  std::copy(rname1.c_str(), rname1.c_str()+3, name1_);
   name1_[3] = '\0';
-  std::copy(r2.c_str(), r2.c_str()+3, name2_);
+  std::copy(rname2.c_str(), rname2.c_str()+3, name2_);
   name2_[3] = '\0';
 }
 
+/** COPY CONSTRUCTOR */
 PDBfile::SSBOND::SSBOND(SSBOND const& rhs) :
   idx1_(  rhs.idx1_),   idx2_(  rhs.idx2_),
   rnum1_( rhs.rnum1_),  rnum2_( rhs.rnum2_),
@@ -39,6 +56,7 @@ PDBfile::SSBOND::SSBOND(SSBOND const& rhs) :
   std::copy(rhs.name2_, rhs.name2_+4, name2_);
 }
 
+/** ASSIGNMENT OPERATOR */
 PDBfile::SSBOND& PDBfile::SSBOND::operator=(SSBOND const& rhs) {
   if (this != &rhs) {
     idx1_ = rhs.idx1_;
@@ -1047,7 +1065,8 @@ void PDBfile::WriteSSBOND(int num, SSBOND const& ss, float distIn) {
   resNumber(ss.Rnum1(), resNum1);
   resNumber(ss.Rnum2(), resNum2);
   //Printf("SSBOND %3i %3s %c %4i%c   %3s %c %4i%c                       %6i %6i %5.2f\n", num,
-  Printf("SSBOND %3i %3s %c %4s%c   %3s %c %4s%c                       %6s %6s %5.2f\n", num,
+  Printf("SSBOND %3i %3s %c %4s%c   %3s %c %4s%c                       %6s %6s %5.2f\n",
+         num,
          ss.name1(), ss.Chain1(), resNum1, ss.Icode1(),
          ss.name2(), ss.Chain2(), resNum2, ss.Icode2(), "", "", distIn);
 }
