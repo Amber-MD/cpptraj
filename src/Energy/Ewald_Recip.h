@@ -44,8 +44,6 @@ class Ewald_Recip {
     Darray sinf3_;
     Darray c12_;
     Darray s12_;
-    Darray c3_;
-    Darray s3_;
 #   ifdef _OPENMP
     typedef std::vector<int> Iarray;
     Iarray mlim1_;        ///< Hold m1 reciprocal indices

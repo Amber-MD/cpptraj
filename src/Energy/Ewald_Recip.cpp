@@ -213,13 +213,9 @@ int Ewald_Recip::SetupRecip(int nselected) {
   unsigned int asize = (unsigned int)nselected * (unsigned int)numthreads;
   c12_.resize( asize );
   s12_.resize( asize );
-  c3_.resize(  asize );
-  s3_.resize(  asize );
 #else /* _OPENMP */
   c12_.resize( nselected );
   s12_.resize( nselected );
-  c3_.resize(  nselected );
-  s3_.resize(  nselected );
 # endif /* _OPENMP */
 
   return 0;
@@ -281,14 +277,12 @@ double Ewald_Recip::Recip_Regular(Matrix_3x3 const& recip, double volume,
   unsigned int offset;
   int mlim_idx;
   int mlim_end = (int)mlim1_.size();
-  double *c12, *s12, *c3, *s3;
-# pragma omp parallel private(mult,mlim_idx,c12,s12,c3,s3,offset) reduction(+:ene)
+  double *c12, *s12;
+# pragma omp parallel private(mult,mlim_idx,c12,s12,offset) reduction(+:ene)
   {
   offset = (unsigned int)omp_get_thread_num() * Frac.size();
   c12 = &c12_[0] + offset;
   s12 = &s12_[0] + offset;
-  c3  = &c3_[0]  + offset;
-  s3  = &s3_[0]  + offset;
 # pragma omp for
   for (mlim_idx = 0; mlim_idx < mlim_end; mlim_idx++)
   {
@@ -301,8 +295,6 @@ double Ewald_Recip::Recip_Regular(Matrix_3x3 const& recip, double volume,
 # else
   Darray& c12 = c12_;
   Darray& s12 = s12_;
-  Darray& c3 = c3_;
-  Darray& s3 = s3_;
   double mult = 1.0;
   for (int m1 = 0; m1 <= mlimit_[0]; m1++)
   {
@@ -341,24 +333,24 @@ double Ewald_Recip::Recip_Regular(Matrix_3x3 const& recip, double volume,
         eterm *= mult;
         if (msq < maxexp2) {
           int m3idx = Frac.size() * IABS(m3);
-          // Get the product of complex exponentials.
+          // Accumulate the structure factor directly from the
+          // product of complex exponentials.
+          double cstruct = 0.0;
+          double sstruct = 0.0;
           if (m3 < 0) {
             for (unsigned int i = 0; i != Frac.size(); i++, m3idx++) {
-              c3[i] = c12[i]*cosf3_[m3idx] + s12[i]*sinf3_[m3idx];
-              s3[i] = s12[i]*cosf3_[m3idx] - c12[i]*sinf3_[m3idx];
+              double c = c12[i]*cosf3_[m3idx] + s12[i]*sinf3_[m3idx];
+              double s = s12[i]*cosf3_[m3idx] - c12[i]*sinf3_[m3idx];
+              cstruct += Charge[i] * c;
+              sstruct += Charge[i] * s;
             }
           } else {
             for (unsigned int i = 0; i != Frac.size(); i++, m3idx++) {
-              c3[i] = c12[i]*cosf3_[m3idx] - s12[i]*sinf3_[m3idx];
-              s3[i] = s12[i]*cosf3_[m3idx] + c12[i]*sinf3_[m3idx];
+              double c = c12[i]*cosf3_[m3idx] - s12[i]*sinf3_[m3idx];
+              double s = s12[i]*cosf3_[m3idx] + c12[i]*sinf3_[m3idx];
+              cstruct += Charge[i] * c;
+              sstruct += Charge[i] * s;
             }
-          }
-          // Get the structure factor
-          double cstruct = 0.0;
-          double sstruct = 0.0;
-          for (unsigned int i = 0; i != Frac.size(); i++) {
-            cstruct += Charge[i] * c3[i];
-            sstruct += Charge[i] * s3[i];
           }
           double struc2 = cstruct*cstruct + sstruct*sstruct;
           ene += eterm * struc2;
