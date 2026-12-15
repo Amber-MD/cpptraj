@@ -642,13 +642,23 @@ static int ST_CalcKappa(std::vector<ST_Shell> const& shells, double temperature,
   }
   if (n < 3) return 1;
   double den = (double)n * sxx - sx * sx;
-  if (fabs(den) < Constants::SMALL) return 1;
+  // n*sxx and sx² cancel when the fit q² values are nearly the same. An
+  // absolute SMALL test still accepts that cancellation and returns a
+  // finite but absurd slope (seen as kappa ~ -1e32 on a 20 Å slab).
+  double scale = fabs((double)n * sxx) + fabs(sx * sx);
+  if (!(fabs(den) > 1.0e-8 * scale) || fabs(den) < Constants::SMALL) return 1;
   double a = (sxx * sy - sx * sxy) / den;
   double b = ((double)n * sxy - sx * sy) / den;
   if (a <= 0.0 || !ST_Finite(a) || !ST_Finite(b)) return 1;
   double area_m2 = area_A2 * ST_ANG2_TO_M2;
   gamma = 1000.0 * ST_KB * temperature * a / area_m2;
   kappa_kT = b / area_A2;
+  // Lipid κ is tens of kT. Anything vastly larger is a singular fit, not a modulus.
+  if (!ST_Finite(gamma) || !ST_Finite(kappa_kT) || fabs(kappa_kT) > 1.0e6) {
+    gamma = ST_NaN();
+    kappa_kT = ST_NaN();
+    return 1;
+  }
   return 0;
 }
 
