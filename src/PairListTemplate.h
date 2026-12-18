@@ -51,6 +51,9 @@ void PairListTemplate(PairList const& PL, ExclusionArray const& Excluded, T cut2
 #       endif
         // Exclusion list for this atom
         ExclusionArray::ExListType const& excluded = Excluded[it0->Idx()];
+        // Cache exclusion bounds to avoid unnecessary set searches.
+        int minExcluded = excluded.empty() ? 0 : *excluded.begin();
+        int maxExcluded = excluded.empty() ? -1 : *excluded.rbegin();
         // Calc interaction of atom to all other atoms in thisCell.
         for (PairList::CellType::const_iterator it1 = it0 + 1;
                                                 it1 != thisCell.end(); ++it1)
@@ -63,7 +66,10 @@ void PairListTemplate(PairList const& PL, ExclusionArray const& Excluded, T cut2
           mprintf("\tAtom %6i to atom %6i (%f)\n", it0->Idx()+1, it1->Idx()+1, sqrt(rij2));
 #         endif
           // If atom excluded, calc adjustment, otherwise calc elec. energy.
-          if (excluded.find( it1->Idx() ) == excluded.end())
+          int idx1 = it1->Idx();
+          if (idx1 < minExcluded ||
+              idx1 > maxExcluded ||
+              excluded.find( idx1 ) == excluded.end())
           {
             if ( rij2 < cut2 ) {
 #             ifdef NBDBG
@@ -106,7 +112,10 @@ void PairListTemplate(PairList const& PL, ExclusionArray const& Excluded, T cut2
             //mprintf("\t\tNbrAtom %06i\n",atnum1);
             // If atom excluded, calc adjustment, otherwise calc elec. energy.
             // TODO Is there better way of checking this?
-            if (excluded.find( it1->Idx() ) == excluded.end())
+            int idx1 = it1->Idx();
+            if (idx1 < minExcluded ||
+                idx1 > maxExcluded ||
+                excluded.find( idx1 ) == excluded.end())
             {
 
               //mprintf("\t\t\tdist= %f\n", sqrt(rij2));
