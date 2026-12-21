@@ -17,17 +17,16 @@ class PairListEngine_Ewald_LJLR {
     void SetupAtom0( PairList::AtmType const& atom0 ) {
       q0_ = EW_.Charge(atom0.Idx());
     }
-    /// Call for atom 1 when looping over interaction atoms of this/other cell
-    void SetupAtom1( PairList::AtmType const& atom1 ) {
-      q1_ = EW_.Charge(atom1.Idx());
-    }
+    /// Defer atom 1 charge lookup until the interaction is evaluated.
+    void SetupAtom1( PairList::AtmType const& ) {}
     /// Call when cutoff is satisfied
     void CutoffSatisfied(T const& rij2,
                          PairList::AtmType const& atom0,
                          PairList::AtmType const& atom1)
     {
+      T q1 = EW_.Charge(atom1.Idx());
       T rij = sqrt( rij2 );
-      T qiqj = q0_ * q1_;
+      T qiqj = q0_ * q1;
       //double erfc = erfc_func(ew_coeff_ * rij);
       T erfcval = EW_.ErfcEW( rij );
       T e_elec = qiqj * erfcval / rij;
@@ -46,9 +45,10 @@ class PairListEngine_Ewald_LJLR {
                             PairList::AtmType const& atom0,
                             PairList::AtmType const& atom1)
     {
+      T q1 = EW_.Charge(atom1.Idx());
       T rij = sqrt(rij2);
       T erfcval = EW_.ErfcEW( rij );
-      Eadjust_ += Cpptraj::Energy::Kernel_EwaldAdjust<T>( q0_, q1_, rij, erfcval );
+      Eadjust_ += Cpptraj::Energy::Kernel_EwaldAdjust<T>( q0_, q1, rij, erfcval );
     }
     // -------------------------------------------
     Cpptraj::Energy::EwaldParams& ModifyEwaldParams() { return EW_; }
@@ -67,7 +67,6 @@ class PairListEngine_Ewald_LJLR {
 #   endif
   private:
     T q0_;                  ///< Charge on atom 0
-    T q1_;                  ///< Charge on atom 1
     T Evdw_;                ///< VDW sum for current frame
     T Eelec_;               ///< Coulomb sum for current frame
     T Eadjust_;             ///< Adjust energy sum for current frame
