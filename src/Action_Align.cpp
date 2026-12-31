@@ -66,6 +66,10 @@ Action::RetType Action_Align::Setup(ActionSetup& setup) {
     mprintf("Warning: No atoms in mask '%s'.\n", tgtMask_.MaskString());
     return Action::SKIP;
   }
+  if ( tgtMask_.Nselected() < 3 ) {
+    mprintf("Warning: Less than 3 atoms selected for alignment. Skipping.\n");
+    return Action::SKIP;
+  }
   // Move setup
   if ( setup.Top().SetupIntegerMask( movMask_ ) ) return Action::ERR;
   if (moveSpecified_) {

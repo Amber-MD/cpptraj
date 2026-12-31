@@ -3,7 +3,7 @@
 . ../MasterTest.sh
 
 # Clean
-CleanFiles rms.in rmsd.dat rmsd.mass.dat rmsd.reftraj.dat report.?.dat
+CleanFiles rms.in rmsd.dat rmsd.mass.dat rmsd.reftraj.dat report.?.dat rmsd.small.dat
 
 TESTNAME='Align tests'
 Requires netcdf maxthreads 10
@@ -39,6 +39,36 @@ check reportfile report.1.dat
 EOF
 RunCpptraj "Align, unit cell rotation/imaging test."
 DoTest report.0.dat report.1.dat
+
+UNITNAME='Align with < 3 fit atoms'
+CheckFor maxthreads 1
+if [ $? -eq 0 ] ; then
+  TOP="three-atoms.pdb"
+  # Fit masks with fewer than three atoms must leave the frame unchanged.
+  for mask in '@1' '@1,2'; do
+    CleanFiles rmsd.small.dat
+    cat > rms.in <<EOF
+trajin $TOP
+reference $TOP
+align first $mask
+rms Unchanged nofit reference out rmsd.small.dat
+EOF
+    RunCpptraj "Align with fit mask $mask."
+    DoTest rmsd.small.dat.save rmsd.small.dat
+  done
+
+  # With three fit atoms, align must undo the translation.
+  CleanFiles rmsd.small.dat
+  cat > rms.in <<EOF
+trajin $TOP
+reference $TOP
+translate x 1.0
+align reference @1,2,3
+rms Unchanged nofit reference out rmsd.small.dat
+EOF
+  RunCpptraj "Align with three fit atoms."
+  DoTest rmsd.small.dat.save rmsd.small.dat
+fi
 
 EndTest
 
