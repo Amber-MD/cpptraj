@@ -2,7 +2,8 @@
 
 . ../MasterTest.sh
 
-CleanFiles ptraj.in cpptraj.nc mop.trr temp.crd total?.out cpptraj.trr
+CleanFiles ptraj.in cpptraj.nc mop.trr temp.crd total?.out cpptraj.trr \
+           cpptraj.mixed.trr
 
 TESTNAME='GROMACS TRR tests'
 Requires maxthreads 10
@@ -100,7 +101,25 @@ EOF
   fi
 }
 
+# Gromacs TRR in which only some frames have coordinates.
+# mixed.5frame.trr is the first 30 atoms of a GROMACS 2026.4 run with
+# nstxout=20, nstvout=10, nstfout=20; frames 2 and 4 have only velocities.
+GmxTrrMixed() {
+  UNITNAME='TRR read, frames without coordinates'
+  CheckFor maxthreads 3
+  if [ $? -eq 0 ] ; then
+    cat > ptraj.in <<EOF
+parm mixed.pdb
+trajin mixed.5frame.trr
+trajout cpptraj.mixed.trr
+EOF
+    RunCpptraj "$UNITNAME"
+    DoTest mixed.5frame.trr.save cpptraj.mixed.trr
+  fi
+}
+
 GmxTrrRead
+GmxTrrMixed
 GmxTrrWrite
 GmxTrrAppend
 GmxOffset
