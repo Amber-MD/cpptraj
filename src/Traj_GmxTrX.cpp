@@ -438,15 +438,18 @@ int Traj_GmxTrX::SeekToFrame(int set) {
 
 /** Read one value per coordinate from the current position, multiply each
   * by the given conversion factor and store the results in the given array.
+  * The precision can change from frame to frame.
   */
 int Traj_GmxTrX::ReadArray(double* out, double conversion) {
   if (precision_ == sizeof(float)) {
+    if (farray_ == 0) farray_ = new float[ arraySize_ ];
     const int nbytes = natom3_ * (int)sizeof(float);
     if (file_.Read( farray_, nbytes ) != nbytes) return 1;
     if (swapBytes_) endian_swap( farray_, natom3_ );
     for (int i = 0; i != natom3_; i++)
       out[i] = ((double)farray_[i]) * conversion;
   } else if (precision_ == sizeof(double)) {
+    if (darray_ == 0) darray_ = new double[ arraySize_ ];
     const int nbytes = natom3_ * (int)sizeof(double);
     if (file_.Read( darray_, nbytes ) != nbytes) return 1;
     if (swapBytes_) endian_swap8( darray_, natom3_ );
