@@ -6,7 +6,7 @@ CleanFiles vector.in v6and7.dat rex-d.dat MD.ene.dat out.dx out.dat \
            truncoct.dat out?.dx append.dx append.dat temp.dat \
            truncsparse.dat temp2.dat truncoct.dat.save sparse.dat \
            xyz.dat v7and6.dat matrix.dat cpptraj.matrix.dat \
-           square.matrix.dat run0.dat
+           square.matrix.dat run0.dat nonewline.in.dat nonewline.dat
 
 TESTNAME='Read data tests'
 
@@ -174,6 +174,16 @@ writedata run0.dat ENE[*]
 EOF
 RunCpptraj "$UNITNAME"
 DoTest run0.dat.save run0.dat
+
+# The last line of a file may not end with a newline
+UNITNAME='Read data file with no newline at the end'
+printf '#Frame V\n1 10.0\n2 20.0\n3 30.0' > nonewline.in.dat
+cat > vector.in <<EOF
+readdata nonewline.in.dat name V
+writedata nonewline.dat V
+EOF
+RunCpptraj "$UNITNAME"
+DoTest nonewline.dat.save nonewline.dat
 
 EndTest
   

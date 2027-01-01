@@ -129,11 +129,19 @@ static inline size_t Nelements(size_t nrows) {
 
 int Cpptraj::Cluster::Cmatrix_Binary::GetCmatrix(float* ptr, char* frameIsPresent) {
   file_.Seek( headerOffset_  );
-  size_t nelements =  Nelements( actual_nrows_ );
-  if (file_.Read( ptr, nelements * sizeof(float) ) < 1) return 1;
+  size_t nbytes =  Nelements( actual_nrows_ ) * sizeof(float);
+  // NOTE: Read() returns the number of bytes as an integer, so it is negative for more than 2 GB.
+  if (file_.Read( ptr, nbytes ) != (int)nbytes) {
+    mprinterr("Error: Could not read all elements of cluster matrix.\n");
+    return 1;
+  }
   // Read sieve if needed
   if (frameIsPresent != 0) {
-    if (file_.Read( frameIsPresent, ntotal_ * sizeof(char) ) < 1) return 1;
+    nbytes = ntotal_ * sizeof(char);
+    if (file_.Read( frameIsPresent, nbytes ) != (int)nbytes) {
+      mprinterr("Error: Could not read frames of cluster matrix.\n");
+      return 1;
+    }
   }
   return 0;
 }

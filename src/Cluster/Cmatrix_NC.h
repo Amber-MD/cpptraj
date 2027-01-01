@@ -1,5 +1,6 @@
 #ifndef INC_CLUSTER_CMATRIX_NC_H
 #define INC_CLUSTER_CMATRIX_NC_H
+#include <cstddef> // size_t
 #include <vector>
 #include <string>
 class FileName;
@@ -23,7 +24,7 @@ class Cmatrix_NC {
     /// Get cluster matrix element (col, row)
     double GetCmatrixElement(unsigned int, unsigned int) const;
     /// Get cluster matrix element (raw index)
-    double GetCmatrixElement(unsigned int) const;
+    double GetCmatrixElement(size_t) const;
     /// \return Array containing sieve status for each frame: 'T' sieved out, 'F' present
     std::vector<char> GetSieveStatus() const;
     /// Read cmatrix into given pointer
@@ -45,7 +46,7 @@ class Cmatrix_NC {
     void CloseCmatrix();
 
     /// \return Matrix size
-    unsigned int MatrixSize() const { return mSize_; }
+    size_t MatrixSize() const { return mSize_; }
     /// \return Matrix rows.
     unsigned int MatrixRows() const { return nRows_; }
     /// \return Current access mode
@@ -64,7 +65,7 @@ class Cmatrix_NC {
     int actualFrames_VID_;      ///< Non-sieved frames array ( N ).
     unsigned int nFrames_;      ///< Original number of frames.
     unsigned int nRows_;        ///< Number of rows (actual frames, N) in matrix dimension.
-    unsigned int mSize_;        ///< Actual matrix size.
+    size_t mSize_;              ///< Actual matrix size.
     ModeType mode_;             ///< Access mode.
 #   endif /* BINTRAJ */
 };

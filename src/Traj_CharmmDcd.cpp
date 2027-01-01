@@ -26,6 +26,7 @@ Traj_CharmmDcd::Traj_CharmmDcd() :
   nfreeat_(0),
   charmmCellType_(UNKNOWN),
   freeat_(0),
+  freexyz_(0),
   xcoord_(0),
   ycoord_(0),
   zcoord_(0),
@@ -38,6 +39,7 @@ Traj_CharmmDcd::Traj_CharmmDcd() :
 // DESTRUCTOR
 Traj_CharmmDcd::~Traj_CharmmDcd() {
   if (freeat_!=0) delete[] freeat_;
+  if (freexyz_!=0) delete[] freexyz_;
   if (xcoord_!=0) delete[] xcoord_;
 }
 
@@ -311,8 +313,16 @@ int Traj_CharmmDcd::setupTrajin(FileName const& fname, Topology* trajParm)
   }
   // Set traj info: No velocity or temperature, but has time.
   SetCoordInfo( CoordinateInfo( box, false, false, true ) );
-  // If there are fixed atoms read the first frame now
-  // TODO: Deal with fixed atoms
+  // If there are fixed atoms read the first frame now. The frames after that
+  // only contain the free atoms. The file is at the coords of the first frame.
+  if (nfixedat_ != 0) {
+    if (freexyz_ != 0) delete[] freexyz_;
+    freexyz_ = new float[ 3 * (size_t)nfreeat_ ];
+    if (readCoords(xcoord_, dcdatom_)) {
+      mprinterr("Error: Could not read the first frame of DCD file with fixed atoms.\n");
+      return TRAJIN_ERR;
+    }
+  }
   closeTraj();
   return dcdframes_;
 }
@@ -434,6 +444,11 @@ int Traj_CharmmDcd::readDcdHeader() {
   nfreeat_ = dcdatom_ - nfixedat_;
   // If number of fixed atoms not 0, need to read list of free atoms.
   if (nfixedat_ != 0) {
+    if (nfixedat_ < 0 || nfreeat_ < 1) {
+      mprinterr("Error: Invalid number of fixed atoms in DCD file (%i of %i atoms).\n",
+                nfixedat_, dcdatom_);
+      return 1;
+    }
     mprintf("\tNumber of free atoms %i\n",nfreeat_);
     // Allocate space for nfreat atom indices
     if (freeat_ != 0) delete[] freeat_;
@@ -446,6 +461,12 @@ int Traj_CharmmDcd::readDcdHeader() {
       return 1;
     }
     if (isBigEndian_) endian_swap(freeat_, nfreeat_);
+    for (int i = 0; i != nfreeat_; i++) {
+      if (freeat_[i] < 1 || freeat_[i] > dcdatom_) {
+        mprinterr("Error: Free atom index %i in DCD file is out of range.\n", freeat_[i]);
+        return 1;
+      }
+    }
     // Read end index array size
     if (ReadBlock(nfreeat_ * 4) < 0) return 1;
   }
@@ -656,24 +677,35 @@ void Traj_CharmmDcd::seekToFrame(int set) {
     file_.Seek( headerBytes_ + frame1Bytes_ + ((size_t)(set - 1) * frameNBytes_) );
 }
 
-/** Read coordinate section of DCD into given array. */
-int Traj_CharmmDcd::readXYZ(double* xyzIn) {
+/** Read X, Y, and Z blocks for the given number of atoms into given array. */
+int Traj_CharmmDcd::readCoords(float* xyz, int natom) {
+  size_t size = (size_t)natom * sizeof(float);
   // NOTE: Only checking for file errors on X read attempt - is this OK?
-  // Read X coordinates
-  if (ReadBlock(-1) == -1) return 1;
-  file_.Read(xcoord_, coordinate_size_);
-  ReadBlock(-1);
-  // Read Y coordinates
-  ReadBlock(-1);
-  file_.Read(ycoord_, coordinate_size_);
-  ReadBlock(-1);
-  // Read Z coordinates
-  ReadBlock(-1);
-  file_.Read(zcoord_, coordinate_size_);
-  ReadBlock(-1);
+  for (int dim = 0; dim != 3; dim++) {
+    if (ReadBlock(-1) == -1 && dim == 0) return 1;
+    file_.Read(xyz + ((size_t)dim * natom), size);
+    ReadBlock(-1);
+  }
   // Swap little->big endian if necessary
   if (isBigEndian_) 
-    endian_swap(xcoord_, dcdatom_*3);
+    endian_swap(xyz, natom*3);
+  return 0;
+}
+
+/** Read coordinate section of specified frame of DCD into given array. */
+int Traj_CharmmDcd::readXYZ(int set, double* xyzIn) {
+  if (nfixedat_ != 0 && set > 0) {
+    // Only free atoms are present. The coords of the fixed atoms from the
+    // first frame (see setupTrajin) are still in the coord array.
+    if (readCoords(freexyz_, nfreeat_)) return 1;
+    for (int i = 0; i != nfreeat_; i++) {
+      int at = freeat_[i] - 1;
+      xcoord_[at] = freexyz_[i];
+      ycoord_[at] = freexyz_[i + nfreeat_];
+      zcoord_[at] = freexyz_[i + nfreeat_ * 2];
+    }
+  } else if (readCoords(xcoord_, dcdatom_))
+    return 1;
   // Put xyz values into given array
   double* xyz = xyzIn;
   for (int n=0; n < dcdatom_; n++) {
@@ -699,7 +731,7 @@ int Traj_CharmmDcd::readFrame(int set, Frame& frameIn) {
   // Calculate time
   int step = initialStep_ + (set * stepsBetweenFrames_);
   frameIn.SetTime( (double)step * timeStep_ );
-  return readXYZ(frameIn.xAddress());
+  return readXYZ(set, frameIn.xAddress());
 }
 
 // Traj_CharmmDcd::readVelocity()
@@ -714,7 +746,7 @@ int Traj_CharmmDcd::readVelocity(int set, Frame& frameIn) {
     else
       frameIn.ModifyBox().AssignFromXyzAbg( box );
   }
-  return readXYZ(frameIn.vAddress());
+  return readXYZ(set, frameIn.vAddress());
 }
 
 // Traj_CharmmDcd::WriteHelp()

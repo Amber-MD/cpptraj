@@ -4,7 +4,8 @@
 
 CleanFiles charmm.in test.ala3.pdb.? test.ala3.pdb.10 first.ala3.crd \
            test.psf test.ala3.dcd second.ala3.crd strip.chamber.parm7 \
-           run0.res_0.mol2 cpptraj.psf cpptraj.cor ala3.drude.mol2
+           run0.res_0.mol2 cpptraj.psf cpptraj.cor ala3.drude.mol2 \
+           ala3.fixed.crd
 
 TESTNAME='Charmm DCD tests'
 Requires maxthreads 10
@@ -37,6 +38,15 @@ trajout second.ala3.crd
 EOF
 RunCpptraj "CHARMM DCD Write, step 2."
 DoTest first.ala3.crd second.ala3.crd
+
+# DCD with fixed atoms. After frame 1 only the 17 free atoms are present.
+cat > charmm.in <<EOF
+parm ala3.psf
+trajin ala3.fixed.dcd
+trajout ala3.fixed.crd title "DCD with fixed atoms"
+EOF
+RunCpptraj "CHARMM DCD with fixed atoms."
+DoTest ala3.fixed.crd.save ala3.fixed.crd
 
 # Third test; psf -> psf
 cat > charmm.in <<EOF

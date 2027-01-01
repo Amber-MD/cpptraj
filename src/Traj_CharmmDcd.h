@@ -27,7 +27,8 @@ class Traj_CharmmDcd : public TrajectoryIO {
     int nfreeat_;            ///< Number of free atoms
     enum CType { UNKNOWN = 0, SHAPE, NAMD, CHARMM };
     CType charmmCellType_;   ///< If SHAPE (default), unit cell info is stored as shape matrix.
-    int* freeat_;            ///< Free atom indices
+    int* freeat_;            ///< Free atom indices (start from 1)
+    float* freexyz_;         ///< Hold X, Y, and Z coords of free atoms when there are fixed atoms
     float* xcoord_;          ///< Master coord array, start of X coords
     float* ycoord_;          ///< Pointer to start of Y coords in master coord array
     float* zcoord_;          ///< Pointer to start of Z coords in master coord array
@@ -47,7 +48,8 @@ class Traj_CharmmDcd : public TrajectoryIO {
     int ReadBox(double*);
     int writeDcdHeader(int);
     inline void seekToFrame(int);
-    inline int readXYZ(double*);
+    int readCoords(float*, int);
+    inline int readXYZ(int, double*);
     void setFrameSizes();
 
     // Inherited functions

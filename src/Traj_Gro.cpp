@@ -131,6 +131,10 @@ int Traj_Gro::setupTrajin(FileName const& fnameIn, Topology* trajParm)
   }
   // Read first atom to see if there are velocities
   ptr = file_.Line();
+  if (ptr == 0) {
+    mprinterr("Error: Reading first atom.\n");
+    return TRAJIN_ERR;
+  }
   int nread = sscanf(ptr, "%*5c%*5c%*5c%*5c%f %f %f %f %f %f",
                      fXYZ, fXYZ+1, fXYZ+2, fXYZ+3, fXYZ+4, fXYZ+5);
   bool hasV = false;
@@ -182,6 +186,8 @@ int Traj_Gro::setupTrajin(FileName const& fnameIn, Topology* trajParm)
     // be positioned at the title line of the next frame.
     while (ptr != 0 ) {
       ptr = file_.Line(); // Natoms
+      // There may be blank lines at the end of the file.
+      if (ptr == 0 || NoTrailingWhitespace(ptr).empty()) break;
       int Nat = atoi(ptr);
       if (Nat != natom_) {
         mprinterr("Error: Frame %i # atoms (%i) does not match first frame (%i).\n"
