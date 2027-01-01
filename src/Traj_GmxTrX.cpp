@@ -348,6 +348,120 @@ void Traj_GmxTrX::AllocateCoords() {
     darray_ = new double[ arraySize_ ];
 }
 
+/** Record where each frame starts. Frames without coordinates are left out,
+  * unless no frame has coordinates. On return the file is positioned just
+  * after the header of the first frame that will be read.
+  * \param file_size Size of the file in bytes; 0 if not known (bzip2).
+  * \param hasVel Set to true if every frame that will be read has velocities.
+  * \param hasFrc Set to true if every frame that will be read has forces.
+  */
+int Traj_GmxTrX::IndexFrames(size_t file_size, bool& hasVel, bool& hasFrc) {
+  const int natoms0 = natoms_;
+  std::vector<off_t> start[2];   // Where frames start; [0] without, [1] with coordinates
+  unsigned int nvel[2] = {0, 0}; // # of those frames that have velocities
+  unsigned int nfrc[2] = {0, 0}; // # of those frames that have forces
+  int magic;
+  int last = -1;                 // Whether the previous frame had coordinates
+  off_t pos = 0;
+  while (file_size == 0 || (size_t)pos < file_size) {
+    const size_t frameNum = start[0].size() + start[1].size() + 1;
+    file_.Seek( pos );
+    if (file_.Tell() < pos) {
+      // Size not known and file ended inside the previous frame.
+      if (last < 0) break;
+      mprintf("Warning: %s: Frame %zu is incomplete and will be ignored.\n",
+              file_.Filename().base(), frameNum - 1);
+      if (v_size_ > 0) nvel[last]--;
+      if (f_size_ > 0) nfrc[last]--;
+      start[last].pop_back();
+      break;
+    }
+    if (ReadTrxHeader( magic )) {
+      if (file_size > 0)
+        mprintf("Warning: %s: Could not read header of frame %zu; ignoring the rest of the file.\n",
+                file_.Filename().base(), frameNum);
+      break;
+    }
+    if (natoms_ != natoms0) {
+      mprinterr("Error: %s: # atoms in frame %zu (%i) does not match # atoms in first frame (%i)\n",
+                file_.Filename().base(), frameNum, natoms_, natoms0);
+      return 1;
+    }
+    off_t next = file_.Tell() + (off_t)box_size_ + (off_t)vir_size_ + (off_t)pres_size_ +
+                                (off_t)x_size_   + (off_t)v_size_   + (off_t)f_size_;
+    if (file_size > 0 && (size_t)next > file_size) {
+      mprintf("Warning: %s: Frame %zu is incomplete and will be ignored.\n",
+              file_.Filename().base(), frameNum);
+      break;
+    }
+    last = (x_size_ > 0) ? 1 : 0;
+    start[last].push_back( pos );
+    if (v_size_ > 0) nvel[last]++;
+    if (f_size_ > 0) nfrc[last]++;
+    pos = next;
+  }
+  // If no frame has coordinates (e.g. a file with only velocities) read all frames.
+  const int idx = start[1].empty() ? 0 : 1;
+  frameStart_ = start[idx];
+  if (frameStart_.empty()) {
+    mprinterr("Error: %s: No complete frames in TRX file.\n", file_.Filename().base());
+    return 1;
+  }
+  hasVel = (nvel[idx] == frameStart_.size());
+  hasFrc = (nfrc[idx] == frameStart_.size());
+  if (idx == 1 && !start[0].empty())
+    mprintf("Warning: %s: %zu of %zu frames have no coordinates and will be skipped.\n",
+            file_.Filename().base(), start[0].size(), start[0].size() + start[1].size());
+  if (!hasVel && nvel[idx] > 0)
+    mprintf("Warning: %s: Only %u of %zu frames to be read have velocities;"
+            " velocities will not be read.\n",
+            file_.Filename().base(), nvel[idx], frameStart_.size());
+  if (!hasFrc && nfrc[idx] > 0)
+    mprintf("Warning: %s: Only %u of %zu frames to be read have forces;"
+            " forces will not be read.\n",
+            file_.Filename().base(), nfrc[idx], frameStart_.size());
+  // Leave the file and the header variables at the first frame to be read.
+  file_.Seek( frameStart_.front() );
+  if (ReadTrxHeader( magic )) return 1;
+  return 0;
+}
+
+/** Go to the given frame and read its header. On return the file is
+  * positioned just after the header.
+  */
+int Traj_GmxTrX::SeekToFrame(int set) {
+  if (set < 0 || (size_t)set >= frameStart_.size()) return 1;
+  int magic;
+  file_.Seek( frameStart_[set] );
+  return ReadTrxHeader( magic );
+}
+
+/** Read one value per coordinate from the current position, multiply each
+  * by the given conversion factor and store the results in the given array.
+  * The precision can change from frame to frame.
+  */
+int Traj_GmxTrX::ReadArray(double* out, double conversion) {
+  if (precision_ == sizeof(float)) {
+    if (farray_ == 0) farray_ = new float[ arraySize_ ];
+    const int nbytes = natom3_ * (int)sizeof(float);
+    if (file_.Read( farray_, nbytes ) != nbytes) return 1;
+    if (swapBytes_) endian_swap( farray_, natom3_ );
+    for (int i = 0; i != natom3_; i++)
+      out[i] = ((double)farray_[i]) * conversion;
+  } else if (precision_ == sizeof(double)) {
+    if (darray_ == 0) darray_ = new double[ arraySize_ ];
+    const int nbytes = natom3_ * (int)sizeof(double);
+    if (file_.Read( darray_, nbytes ) != nbytes) return 1;
+    if (swapBytes_) endian_swap8( darray_, natom3_ );
+    for (int i = 0; i != natom3_; i++)
+      out[i] = darray_[i] * conversion;
+  } else { // SANITY CHECK
+    mprinterr("Error: Unknown precision (%i)\n", precision_);
+    return 1;
+  }
+  return 0;
+}
+
 /** Prepare trajectory for reading. Determine number of frames. */
 int Traj_GmxTrX::setupTrajin(FileName const& fname, Topology* trajParm)
 {
@@ -370,26 +484,16 @@ int Traj_GmxTrX::setupTrajin(FileName const& fname, Topology* trajParm)
               natoms_, trajParm->c_str(), trajParm->Natom());
     return TRAJIN_ERR;
   }
+  // Determine # of frames in traj. Frames do not all have the same size,
+  // e.g. when velocities are written more often than coordinates, so find
+  // where each frame starts.
+  bool hasVel = false;
+  bool hasFrc = false;
+  size_t file_size = (size_t)file_.UncompressedSize();
+  if (IndexFrames( file_size, hasVel, hasFrc )) return TRAJIN_ERR;
+  nframes = (int)frameStart_.size();
   // Allocate temp coord arrays.
   AllocateCoords();
-  // Attempt to determine # of frames in traj
-  headerBytes_ = (size_t)file_.Tell();
-  frameSize_ = headerBytes_ + (size_t)box_size_ + (size_t)vir_size_ + (size_t)pres_size_ +
-                              (size_t)x_size_   + (size_t)v_size_ +   (size_t)f_size_;
-                              //(size_t)ir_size_ + (size_t)e_size_ + (size_t)top_size_ + 
-                              //(size_t)sym_size_;
-  size_t file_size = (size_t)file_.UncompressedSize();
-  if (file_size > 0) {
-    nframes = (int)(file_size / frameSize_);
-    if ( (file_size % frameSize_) != 0 ) {
-      mprintf("Warning: %s: Number of frames in TRX file could not be accurately determined.\n"
-              "Warning:   Will attempt to read %i frames.\n", file_.Filename().base(), nframes);
-    }
-  } else {
-    mprintf("Warning: Uncompressed size could not be determined. This is normal for\n");
-    mprintf("Warning: bzip2 files. Cannot check # of frames. Frames will be read until EOF.\n");
-    nframes = TRAJIN_UNK;
-  }
   // Load box info so that it can be checked.
   Box gbox;
   //box[0]=0.0; box[1]=0.0; box[2]=0.0; box[3]=0.0; box[4]=0.0; box[5]=0.0;
@@ -399,7 +503,7 @@ int Traj_GmxTrX::setupTrajin(FileName const& fname, Topology* trajParm)
     gbox.SetupFromUcell( ucell );
   }
   // Box, coords, velocity, force, time
-  CoordinateInfo myCoordInfo(gbox, true, (v_size_ > 0), (f_size_ > 0), true);
+  CoordinateInfo myCoordInfo(gbox, true, hasVel, hasFrc, true);
   myCoordInfo.SetStep( true ); 
   SetCoordInfo( myCoordInfo );
   closeTraj();
@@ -486,14 +590,8 @@ int Traj_GmxTrX::setupTrajout(FileName const& fname, Topology* trajParm,
 
 // Traj_GmxTrX::readFrame()
 int Traj_GmxTrX::readFrame(int set, Frame& frameIn) {
-  file_.Seek( (frameSize_ * set) + headerOffset_ );
-  // Read step and nre
-  if ( read_int( step_ ) ) return 1;
+  if (SeekToFrame( set )) return 1;
   frameIn.SetStep( step_ );
-  if ( read_int( nre_ ) ) return 1;
-  // Read timestep and lambda
-  if ( read_real( timestep_ ) ) return 1;
-  if ( read_real( lambda_ ) ) return 1;
   frameIn.SetTime( timestep_ );
   // Read box info
   if (box_size_ > 0) {
@@ -504,85 +602,34 @@ int Traj_GmxTrX::readFrame(int set, Frame& frameIn) {
   // Blank read past virial/pressure tensor
   file_.Seek( file_.Tell() + vir_size_ + pres_size_ );
   // Read coords/velocities/forces
-  int ix = 0;
-  int total_size = x_size_ + v_size_ + f_size_;
-  if (precision_ == sizeof(float)) {
-    if (file_.Read( farray_, total_size ) != total_size) {
-      mprinterr("Error: Could not read TRX frame %i\n", set+1);
-      return 1;
-    }
-    if (swapBytes_) endian_swap(farray_, arraySize_);
-    // Read coordinates
-    if (x_size_ > 0) {
-      double* Xptr = frameIn.xAddress();
-      for (; ix != natom3_; ix++)
-        Xptr[ix] = ((double)farray_[ix]) * Constants::NM_TO_ANG;
-    }
-    // Read velocities
-    if (v_size_ > 0) {
-      double* Vptr = frameIn.vAddress();
-      for (int iv = 0; iv != natom3_; iv++, ix++)
-        Vptr[iv] = ((double)farray_[ix]) * Constants::GMX_VEL_TO_AMBER;
-    }
-    // Read forces
-    if (f_size_ > 0) {
-      double* Fptr = frameIn.fAddress();
-      for (int ir = 0; ir != natom3_; ir++, ix++)
-        Fptr[ir] = ((double)farray_[ix]) * Constants::GMX_FRC_TO_AMBER;
-    }
-  } else if (precision_ == sizeof(double)) {
-    if (file_.Read( darray_, total_size ) != total_size) {
-      mprinterr("Error: Could not read TRX frame %i\n", set+1);
-      return 1;
-    }
-    if (swapBytes_) endian_swap8(darray_, arraySize_);
-    // Read coordinates
-    if (x_size_ > 0) {
-      double* Xptr = frameIn.xAddress();
-      for (; ix != natom3_; ix++)
-        Xptr[ix] = darray_[ix] * Constants::NM_TO_ANG;
-    }
-    // Read velocities
-    if (v_size_ > 0) {
-      double* Vptr = frameIn.vAddress();
-      for (int iv = 0; iv != natom3_; iv++, ix++)
-        Vptr[iv] = darray_[ix] * Constants::GMX_VEL_TO_AMBER;
-    }
-    // Read forces
-    if (f_size_ > 0) {
-      double* Fptr = frameIn.fAddress();
-      for (int ir = 0; ir != natom3_; ir++, ix++)
-        Fptr[ir] = darray_[ix] * Constants::GMX_FRC_TO_AMBER;
-    }
-  } else // SANITY CHECK
-    mprinterr("Error: Unknown precision (%i)\n", precision_);
-
+  int err = 0;
+  if (x_size_ > 0)
+    err = ReadArray( frameIn.xAddress(), Constants::NM_TO_ANG );
+  if (err == 0 && v_size_ > 0) {
+    if (CoordInfo().HasVel())
+      err = ReadArray( frameIn.vAddress(), Constants::GMX_VEL_TO_AMBER );
+    else
+      file_.Seek( file_.Tell() + v_size_ );
+  }
+  if (err == 0 && f_size_ > 0 && CoordInfo().HasForce())
+    err = ReadArray( frameIn.fAddress(), Constants::GMX_FRC_TO_AMBER );
+  if (err != 0) {
+    mprinterr("Error: Could not read TRX frame %i\n", set+1);
+    return 1;
+  }
   return 0;
 }
 
 // Traj_GmxTrX::readVelocity()
 int Traj_GmxTrX::readVelocity(int set, Frame& frameIn) {
-  // Seek to frame and past box, virial, pressure, coords
-  file_.Seek( (frameSize_ * set) + headerBytes_ + box_size_ + vir_size_ +
-                                   pres_size_ + x_size_ );
+  if (SeekToFrame( set )) return 1;
   // Read velocities
   if (v_size_ > 0) {
-    if (precision_ == sizeof(float)) {
-      if (file_.Read( farray_, v_size_ ) != v_size_) {
-        mprinterr("Error: Could not read velocities from TRX frame %i\n", set+1);
-        return 1;
-      }
-      double* Vptr = frameIn.vAddress();
-      for (int iv = 0; iv != natom3_; iv++)
-        Vptr[iv] = ((double)farray_[iv]) * Constants::GMX_VEL_TO_AMBER;
-    } else if (precision_ == sizeof(double)) {
-      if (file_.Read( darray_, v_size_ ) != v_size_) {
-        mprinterr("Error: Could not read velocities from TRX frame %i\n", set+1);
-        return 1;
-      }
-      double* Vptr = frameIn.vAddress();
-      for (int iv = 0; iv != natom3_; iv++)
-        Vptr[iv] = darray_[iv] * Constants::GMX_VEL_TO_AMBER;
+    // Seek past box, virial, pressure, coords
+    file_.Seek( file_.Tell() + box_size_ + vir_size_ + pres_size_ + x_size_ );
+    if (ReadArray( frameIn.vAddress(), Constants::GMX_VEL_TO_AMBER )) {
+      mprinterr("Error: Could not read velocities from TRX frame %i\n", set+1);
+      return 1;
     }
   } else // SANITY
     mprintf("Warning: TRX file does not contain velocity information.\n");
@@ -591,27 +638,14 @@ int Traj_GmxTrX::readVelocity(int set, Frame& frameIn) {
 
 // Traj_GmxTrX::readForce()
 int Traj_GmxTrX::readForce(int set, Frame& frameIn) {
-  // Seek to frame and past box, virial, pressure, coords, velo
-  file_.Seek( (frameSize_ * set) + headerBytes_ + box_size_ + vir_size_ +
-                                   pres_size_ + x_size_ + v_size_ );
-  // Read forces 
+  if (SeekToFrame( set )) return 1;
+  // Read forces
   if (f_size_ > 0) {
-    if (precision_ == sizeof(float)) {
-      if (file_.Read( farray_, f_size_ ) != f_size_) {
-        mprinterr("Error: Could not read forces from TRX frame %i\n", set+1);
-        return 1;
-      }
-      double* Fptr = frameIn.fAddress();
-      for (int ir = 0; ir != natom3_; ir++)
-        Fptr[ir] = ((double)farray_[ir]) * Constants::GMX_FRC_TO_AMBER;
-    } else if (precision_ == sizeof(double)) {
-      if (file_.Read( darray_, f_size_ ) != f_size_) {
-        mprinterr("Error: Could not read forces from TRX frame %i\n", set+1);
-        return 1;
-      }
-      double* Fptr = frameIn.fAddress();
-      for (int ir = 0; ir != natom3_; ir++)
-        Fptr[ir] = darray_[ir] * Constants::GMX_FRC_TO_AMBER;
+    // Seek past box, virial, pressure, coords, velo
+    file_.Seek( file_.Tell() + box_size_ + vir_size_ + pres_size_ + x_size_ + v_size_ );
+    if (ReadArray( frameIn.fAddress(), Constants::GMX_FRC_TO_AMBER )) {
+      mprinterr("Error: Could not read forces from TRX frame %i\n", set+1);
+      return 1;
     }
   } else // SANITY
     mprintf("Warning: TRX file does not contain force information.\n");
