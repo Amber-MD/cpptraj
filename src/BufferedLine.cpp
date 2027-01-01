@@ -1,4 +1,5 @@
 #include <cstring> // strchr 
+#include <cctype> // isspace
 #include "BufferedLine.h"
 #include "CpptrajStdio.h"
 
@@ -59,9 +60,18 @@ const char* BufferedLine::Line() {
       lineEnd_ = buffer_ + bufferRemainder;
       endBuffer_ = lineEnd_ + (size_t)Nread;
       if (Nread < 1) {
-        // If nothing was read and no previous buffer, set null.
-        if (bufferRemainder == 0) buffer_[0] = '\0';
-        return 0;
+        endBuffer_ = lineEnd_;
+        // Nothing else to read. If anything but white space is left in the
+        // buffer it is the last line, which does not end with a newline.
+        const char* ptr = bufferPosition_;
+        while (ptr != lineEnd_ && isspace( *ptr )) ++ptr;
+        // NOTE: There is always room for the null char since the remainder is
+        //       less than the buffer size.
+        *lineEnd_ = '\0';
+        if (ptr == lineEnd_) return 0;
+        mprintf("Warning: No newline at end of file.\n");
+        ++nline_;
+        return bufferPosition_;
       }
     }
     if ( *lineEnd_ == '\n') { // End of the line. Replace with null char.
