@@ -1,5 +1,6 @@
 #ifndef INC_TRAJ_GMXTRR_H
 #define INC_TRAJ_GMXTRR_H
+#include <vector>
 #include "TrajectoryIO.h"
 #include "CpptrajFile.h"
 /// Read/write Gromacs TRR/TRJ trajectories
@@ -48,6 +49,9 @@ class Traj_GmxTrX : public TrajectoryIO {
     std::string read_string();
     int ReadBox(double*);
     int ReadTrxHeader(int&);
+    int IndexFrames(size_t, bool&, bool&);
+    int SeekToFrame(int);
+    int ReadArray(double*, double);
     void AllocateCoords();
 
     bool swapBytes_;   ///< True if byte order needs to be reversed
@@ -77,6 +81,7 @@ class Traj_GmxTrX : public TrajectoryIO {
     size_t headerBytes_;  ///< Size of header in bytes
     size_t headerOffset_; ///< Offset to just before value we want to start reading in bytes (read only)
     size_t arraySize_;    ///< # elements in {d|f}array_; total # of position/veloc/force coords.
+    std::vector<off_t> frameStart_; ///< Where each frame to be read starts (read only)
     float* farray_;       ///< Array for reading/writing single precision.
     double* darray_;      ///< Array for reading/writine double precision.
 };
