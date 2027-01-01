@@ -96,9 +96,19 @@ int Cpptraj::Cluster::Cmatrix_NC::OpenCmatrixRead(FileName const& fname, int& si
     mprinterr("Error: Could not get rows dimension.\n");
     return 1;
   }
-  msize_DID_ = NC::GetDimInfo(ncid_, NC_CMATRIX_MSIZE, mSize_);
-  if (msize_DID_ == -1) {
+  // NOTE: The matrix size does not fit in 32 bits for large matrices.
+  if (NC::CheckErr( nc_inq_dimid( ncid_, NC_CMATRIX_MSIZE, &msize_DID_ ) ) ||
+      NC::CheckErr( nc_inq_dimlen( ncid_, msize_DID_, &mSize_ ) ))
+  {
     mprinterr("Error: Could not get matrix size dimension.\n");
+    return 1;
+  }
+  // Matrices with more than 65,536 rows were not saved completely before V7.17.5.
+  size_t fullSize = 0;
+  if (nRows_ > 0) fullSize = ((size_t)nRows_ * ((size_t)nRows_ - 1)) / 2;
+  if (mSize_ < fullSize) {
+    mprinterr("Error: Cluster matrix '%s' is not complete, it has %zu of %zu elements.\n"
+              "Error: It needs to be made again.\n", fname.full(), mSize_, fullSize);
     return 1;
   }
   // Variables
@@ -129,8 +139,8 @@ int Cpptraj::Cluster::Cmatrix_NC::OpenCmatrixRead(FileName const& fname, int& si
 // NC_Cmatrix::CalcIndex()
 // TODO Consolidate code in Matrix.h?
 long int Cpptraj::Cluster::Cmatrix_NC::CalcIndex(unsigned int xIn, unsigned int yIn) const {
-  // Calculate upper-triangle matrix index
-  unsigned int i, j;
+  // Calculate upper-triangle matrix index. NOTE: Does not fit in 32 bits for large matrices.
+  size_t i, j;
   if (yIn > xIn) {
     i = xIn;
     j = yIn;
@@ -141,7 +151,7 @@ long int Cpptraj::Cluster::Cmatrix_NC::CalcIndex(unsigned int xIn, unsigned int 
     mprinterr("Error: Invalid attempt to access diagonal from cluster matrix (%i,%i)\n", xIn, yIn);
     return -1L;
   }
-  unsigned int i1 = i + 1;
+  size_t i1 = i + 1;
   return (long int)( ( (nRows_ * i) - ((i1 * i) / 2) ) + j - i1 );
 }
 
@@ -158,7 +168,7 @@ double Cpptraj::Cluster::Cmatrix_NC::GetCmatrixElement(unsigned int xIn, unsigne
 }
 
 // NC_Cmatrix::GetCmatrixElement()
-double Cpptraj::Cluster::Cmatrix_NC::GetCmatrixElement(unsigned int idxIn) const {
+double Cpptraj::Cluster::Cmatrix_NC::GetCmatrixElement(size_t idxIn) const {
   float fval;
   size_t index[1] = { idxIn };
   if (NC::CheckErr( nc_get_var1_float(ncid_, cmatrix_VID_, index, &fval) ))
@@ -218,9 +228,11 @@ int Cpptraj::Cluster::Cmatrix_NC::CreateCmatrix(FileName const& fname, unsigned 
     return 1;
   if (NC::CheckErr( nc_def_dim( ncid_, NC_CMATRIX_NROWS, nRows_, &n_rows_DID_ ) ))
     return 1;
-  mSize_ = (nRows_ * (nRows_-1)) / 2;
-  if (NC::CheckErr( nc_def_dim( ncid_, NC_CMATRIX_MSIZE, mSize_, &msize_DID_ ) ))
+  mSize_ = ((size_t)nRows_ * ((size_t)nRows_ - 1)) / 2;
+  if (NC::CheckErr( nc_def_dim( ncid_, NC_CMATRIX_MSIZE, mSize_, &msize_DID_ ) )) {
+    mprinterr("Error: Could not set up NetCDF cluster matrix for %u frames.\n", nRows_);
     return 1;
+  }
 
   // Define variables // TODO units
   int dimensionID[1];
